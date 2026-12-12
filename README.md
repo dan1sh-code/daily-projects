@@ -10,3 +10,4 @@ C++ programs, IoT simulations, and more.
 ## Projects
 
 <!-- newest first; one line per project: - [YYYY-MM-DD pagi/malam — Title](folder) — one-line description -->
+- [2026-12-12 malam — Pomodoro Fokus](2026-12-12-malam-pomodoro-fokus) — Timer Pomodoro satu file HTML dengan siklus otomatis, daftar tugas, dan statistik harian

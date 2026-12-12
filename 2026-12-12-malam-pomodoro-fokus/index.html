@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pomodoro Fokus — Timer Belajar & Kerja</title>
+<style>
+  :root{
+    --bg:#0f172a; --card:#1e293b; --card2:#273549; --text:#f1f5f9; --muted:#94a3b8;
+    --accent:#f97316; --accent2:#22c55e; --accent3:#38bdf8; --danger:#ef4444; --ring:#334155;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(1000px 600px at 50% -10%,#1e3a5f,var(--bg));color:var(--text);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+  .wrap{width:100%;max-width:520px}
+  h1{text-align:center;font-size:1.6rem;margin-bottom:4px}
+  .sub{text-align:center;color:var(--muted);margin-bottom:20px;font-size:.95rem}
+  .card{background:var(--card);border:1px solid var(--ring);border-radius:20px;padding:24px;box-shadow:0 20px 50px rgba(0,0,0,.4)}
+  .modes{display:flex;gap:8px;justify-content:center;margin-bottom:22px;flex-wrap:wrap}
+  .mode-btn{background:var(--card2);color:var(--muted);border:1px solid var(--ring);padding:8px 16px;border-radius:999px;cursor:pointer;font-size:.9rem;transition:.15s}
+  .mode-btn:hover{color:var(--text)}
+  .mode-btn.active{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  .ring-wrap{position:relative;width:260px;height:260px;margin:0 auto}
+  svg{transform:rotate(-90deg)}
+  .ring-bg{fill:none;stroke:var(--ring);stroke-width:12}
+  .ring-fg{fill:none;stroke:var(--accent);stroke-width:12;stroke-linecap:round;transition:stroke-dashoffset .3s linear,stroke .3s}
+  .time{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .time .clock{font-size:3.4rem;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:1px}
+  .time .label{color:var(--muted);font-size:.95rem;margin-top:2px}
+  .dots{display:flex;gap:8px;justify-content:center;margin:18px 0 4px}
+  .dot{width:12px;height:12px;border-radius:50%;background:var(--ring)}
+  .dot.done{background:var(--accent2)}
+  .controls{display:flex;gap:10px;justify-content:center;margin-top:18px}
+  button.main{background:var(--accent);color:#fff;border:none;padding:13px 34px;border-radius:12px;font-size:1.05rem;font-weight:700;cursor:pointer;transition:.15s}
+  button.main:hover{filter:brightness(1.1)}
+  button.ghost{background:transparent;color:var(--muted);border:1px solid var(--ring);padding:13px 20px;border-radius:12px;font-size:1rem;cursor:pointer}
+  button.ghost:hover{color:var(--text);border-color:var(--muted)}
+  .task-row{display:flex;gap:8px;margin-top:24px}
+  .task-row input{flex:1;background:var(--card2);border:1px solid var(--ring);border-radius:10px;padding:11px 14px;color:var(--text);font-size:.95rem;outline:none;min-width:0}
+  .task-row input:focus{border-color:var(--accent)}
+  .task-row button{background:var(--accent3);color:#082f49;border:none;padding:11px 18px;border-radius:10px;font-weight:700;cursor:pointer}
+  ul{list-style:none;margin-top:14px}
+  li{display:flex;align-items:center;gap:10px;background:var(--card2);border:1px solid var(--ring);border-radius:10px;padding:10px 14px;margin-bottom:8px}
+  li span{flex:1;word-break:break-word}
+  li.done span{text-decoration:line-through;color:var(--muted)}
+  li input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent2);cursor:pointer;flex:none}
+  li button{background:none;border:none;color:var(--danger);cursor:pointer;font-size:1rem;flex:none}
+  .stats{display:flex;gap:10px;margin-top:20px}
+  .stat{flex:1;background:var(--card2);border:1px solid var(--ring);border-radius:12px;padding:14px;text-align:center}
+  .stat b{display:block;font-size:1.5rem}
+  .stat small{color:var(--muted)}
+  .hint{text-align:center;color:var(--muted);font-size:.85rem;margin-top:16px}
+  kbd{background:var(--card2);border:1px solid var(--ring);border-bottom-width:2px;border-radius:5px;padding:1px 6px;font-family:inherit}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🍅 Pomodoro Fokus</h1>
+  <p class="sub">25 menit fokus, 5 menit istirahat. Ulangi, selesai deh.</p>
+  <div class="card">
+    <div class="modes">
+      <button class="mode-btn active" data-mode="fokus">Fokus · 25m</button>
+      <button class="mode-btn" data-mode="istirahat">Istirahat · 5m</button>
+      <button class="mode-btn" data-mode="panjang">Istirahat Panjang · 15m</button>
+    </div>
+
+    <div class="ring-wrap">
+      <svg width="260" height="260" viewBox="0 0 260 260">
+        <circle class="ring-bg" cx="130" cy="130" r="118"></circle>
+        <circle class="ring-fg" id="ring" cx="130" cy="130" r="118"></circle>
+      </svg>
+      <div class="time">
+        <div class="clock" id="clock">25:00</div>
+        <div class="label" id="label">Siap fokus?</div>
+      </div>
+    </div>
+
+    <div class="dots" id="dots" title="Sesi fokus selesai dalam satu siklus (4 sesi = istirahat panjang)"></div>
+
+    <div class="controls">
+      <button class="ghost" id="resetBtn">↺ Reset</button>
+      <button class="main" id="toggleBtn">▶ Mulai</button>
+      <button class="ghost" id="skipBtn">Lewati ⏭</button>
+    </div>
+
+    <form class="task-row" id="taskForm">
+      <input id="taskInput" type="text" placeholder="Mau fokus ngerjain apa? (mis. belajar Python)" maxlength="120" autocomplete="off">
+      <button type="submit">+ Tugas</button>
+    </form>
+    <ul id="taskList"></ul>
+
+    <div class="stats">
+      <div class="stat"><b id="statSessions">0</b><small>sesi fokus hari ini</small></div>
+      <div class="stat"><b id="statMinutes">0</b><small>menit fokus hari ini</small></div>
+      <div class="stat"><b id="statTasks">0</b><small>tugas selesai</small></div>
+    </div>
+  </div>
+  <p class="hint">Shortcut: <kbd>Space</kbd> mulai/jeda · <kbd>R</kbd> reset · <kbd>S</kbd> lewati sesi</p>
+</div>
+
+<script>
+"use strict";
+const MODES = {
+  fokus:     { seconds: 25 * 60, label: "Waktunya fokus! 💪", color: "#f97316" },
+  istirahat: { seconds:  5 * 60, label: "Istirahat sebentar ☕", color: "#22c55e" },
+  panjang:   { seconds: 15 * 60, label: "Istirahat panjang, jalan-jalan dulu 🚶", color: "#38bdf8" },
+};
+const CIRC = 2 * Math.PI * 118;
+
+const $ = id => document.getElementById(id);
+const clockEl = $("clock"), labelEl = $("label"), ringEl = $("ring"),
+      toggleBtn = $("toggleBtn"), dotsEl = $("dots");
+ringEl.style.strokeDasharray = CIRC;
+
+let mode = "fokus";
+let remaining = MODES[mode].seconds;
+let timerId = null;
+let endAt = null;          // timestamp target, supaya akurat walau tab tidak aktif
+let cycleDone = 0;         // sesi fokus selesai dalam siklus ini (0-4)
+
+// ---------- statistik & tugas (localStorage) ----------
+const todayKey = () => "pomodoro:" + new Date().toISOString().slice(0, 10);
+let stats = JSON.parse(localStorage.getItem(todayKey()) || '{"sessions":0,"minutes":0}');
+let tasks = JSON.parse(localStorage.getItem("pomodoro:tasks") || "[]");
+
+function saveStats(){ localStorage.setItem(todayKey(), JSON.stringify(stats)); renderStats(); }
+function saveTasks(){ localStorage.setItem("pomodoro:tasks", JSON.stringify(tasks)); renderTasks(); }
+
+function renderStats(){
+  $("statSessions").textContent = stats.sessions;
+  $("statMinutes").textContent = stats.minutes;
+  $("statTasks").textContent = tasks.filter(t => t.done).length;
+}
+
+function renderTasks(){
+  const ul = $("taskList");
+  ul.innerHTML = "";
+  tasks.forEach((t, i) => {
+    const li = document.createElement("li");
+    if (t.done) li.className = "done";
+    const cb = document.createElement("input");
+    cb.type = "checkbox"; cb.checked = t.done;
+    cb.addEventListener("change", () => { tasks[i].done = cb.checked; saveTasks(); renderStats(); });
+    const span = document.createElement("span");
+    span.textContent = t.text;
+    const del = document.createElement("button");
+    del.textContent = "✕"; del.title = "Hapus tugas";
+    del.addEventListener("click", () => { tasks.splice(i, 1); saveTasks(); renderStats(); });
+    li.append(cb, span, del);
+    ul.appendChild(li);
+  });
+}
+
+$("taskForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const text = $("taskInput").value.trim();
+  if (!text) return;
+  tasks.push({ text, done: false });
+  $("taskInput").value = "";
+  saveTasks();
+});
+
+// ---------- timer ----------
+function fmt(s){
+  const m = Math.floor(s / 60), d = s % 60;
+  return String(m).padStart(2, "0") + ":" + String(d).padStart(2, "0");
+}
+
+function render(){
+  clockEl.textContent = fmt(remaining);
+  document.title = fmt(remaining) + " · Pomodoro Fokus";
+  ringEl.style.strokeDashoffset = CIRC * (1 - remaining / MODES[mode].seconds);
+  ringEl.style.stroke = MODES[mode].color;
+  dotsEl.innerHTML = "";
+  for (let i = 0; i < 4; i++){
+    const d = document.createElement("div");
+    d.className = "dot" + (i < cycleDone ? " done" : "");
+    dotsEl.appendChild(d);
+  }
+}
+
+function beep(){
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [0, 0.25, 0.5].forEach(t => {
+      const osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.frequency.value = 880; osc.type = "sine";
+      gain.gain.setValueAtTime(0.25, ctx.currentTime + t);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + t + 0.22);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(ctx.currentTime + t); osc.stop(ctx.currentTime + t + 0.25);
+    });
+  } catch (e) { /* audio tidak tersedia, abaikan */ }
+  if ("Notification" in window && Notification.permission === "granted"){
+    new Notification("Pomodoro Fokus", { body: labelEl.textContent });
+  }
+}
+
+function setMode(next, autoStart){
+  mode = next;
+  remaining = MODES[mode].seconds;
+  labelEl.textContent = MODES[mode].label;
+  document.querySelectorAll(".mode-btn").forEach(b =>
+    b.classList.toggle("active", b.dataset.mode === mode));
+  stopTimer();
+  render();
+  if (autoStart) startTimer();
+}
+
+function finishSession(){
+  stopTimer();
+  beep();
+  if (mode === "fokus"){
+    stats.sessions += 1;
+    stats.minutes += 25;
+    saveStats();
+    cycleDone += 1;
+    if (cycleDone >= 4){ cycleDone = 0; setMode("panjang", true); }
+    else setMode("istirahat", true);
+  } else {
+    setMode("fokus", false);
+    labelEl.textContent = "Istirahat selesai. Siap fokus lagi?";
+  }
+}
+
+function tick(){
+  remaining = Math.max(0, Math.round((endAt - Date.now()) / 1000));
+  render();
+  if (remaining <= 0) finishSession();
+}
+
+function startTimer(){
+  if (timerId) return;
+  if ("Notification" in window && Notification.permission === "default"){
+    Notification.requestPermission();
+  }
+  endAt = Date.now() + remaining * 1000;
+  timerId = setInterval(tick, 250);
+  toggleBtn.textContent = "⏸ Jeda";
+  labelEl.textContent = MODES[mode].label;
+}
+
+function stopTimer(){
+  clearInterval(timerId);
+  timerId = null;
+  toggleBtn.textContent = "▶ Mulai";
+}
+
+toggleBtn.addEventListener("click", () => timerId ? stopTimer() : startTimer());
+$("resetBtn").addEventListener("click", () => setMode(mode, false));
+$("skipBtn").addEventListener("click", finishSession);
+document.querySelectorAll(".mode-btn").forEach(b =>
+  b.addEventListener("click", () => setMode(b.dataset.mode, false)));
+
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT") return;
+  if (e.code === "Space"){ e.preventDefault(); timerId ? stopTimer() : startTimer(); }
+  else if (e.key === "r" || e.key === "R") setMode(mode, false);
+  else if (e.key === "s" || e.key === "S") finishSession();
+});
+
+render();
+renderTasks();
+renderStats();
+</script>
+</body>
+</html>
