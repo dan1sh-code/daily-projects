@@ -319,6 +319,65 @@
     };
   }
 
+  /**
+   * Deret N bulan terakhir yang berakhir di `endMonth` (inklusif),
+   * urut lama -> baru. Bulan tanpa transaksi tetap muncul bernilai 0,
+   * jadi grafik perbandingan antar-bulan tidak bolong.
+   */
+  function monthlySeries(transactions, endMonth, count) {
+    var n = Math.max(1, Math.min(24, Math.round(Number(count) || 6)));
+    var months = [endMonth];
+    while (months.length < n) months.unshift(previousMonth(months[0]));
+    return months.map(function (month) {
+      var s = summarize(transactions, month);
+      return {
+        month: month, income: s.income, expense: s.expense,
+        balance: s.balance, count: s.count, savingsRate: s.savingsRate
+      };
+    });
+  }
+
+  /**
+   * Proyeksi target tabungan dari rata-rata surplus bulanan.
+   * currentSaved: tabungan saat ini; target: nominal tujuan;
+   * monthlySurplus: rata-rata sisa per bulan (boleh dari monthlySeries).
+   * Mengembalikan status 'tercapai' | 'berjalan' | 'macet' dan, bila
+   * berjalan, berapa bulan lagi + bulan perkiraan tercapai (YYYY-MM).
+   */
+  function savingsGoalProjection(currentSaved, target, monthlySurplus, fromMonth) {
+    var saved = Math.max(0, Math.round(Number(currentSaved) || 0));
+    var goal = Math.round(Number(target) || 0);
+    var surplus = Math.round(Number(monthlySurplus) || 0);
+    if (goal <= 0) return { status: 'tanpa-target', remaining: 0, monthsLeft: null, etaMonth: null };
+    var remaining = Math.max(0, goal - saved);
+    if (remaining === 0) {
+      return { status: 'tercapai', remaining: 0, monthsLeft: 0, etaMonth: fromMonth || null,
+               progress: 1 };
+    }
+    if (surplus <= 0) {
+      return { status: 'macet', remaining: remaining, monthsLeft: null, etaMonth: null,
+               progress: saved / goal };
+    }
+    var monthsLeft = Math.ceil(remaining / surplus);
+    var etaMonth = null;
+    if (fromMonth && /^\d{4}-\d{2}$/.test(fromMonth)) {
+      var p = fromMonth.split('-').map(Number);
+      var d = new Date(Date.UTC(p[0], p[1] - 1 + monthsLeft, 1));
+      etaMonth = d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0');
+    }
+    return { status: 'berjalan', remaining: remaining, monthsLeft: monthsLeft,
+             etaMonth: etaMonth, progress: saved / goal };
+  }
+
+  /** Rata-rata surplus (masuk-keluar) dari bulan-bulan yang ada datanya. */
+  function averageMonthlySurplus(transactions, endMonth, count) {
+    var series = monthlySeries(transactions, endMonth, count)
+      .filter(function (m) { return m.count > 0; });
+    if (!series.length) return 0;
+    var total = series.reduce(function (s, m) { return s + m.balance; }, 0);
+    return Math.round(total / series.length);
+  }
+
   var api = {
     TYPES: TYPES,
     formatRupiah: formatRupiah,
@@ -333,7 +392,10 @@
     budgetStatus: budgetStatus,
     insights: insights,
     previousMonth: previousMonth,
-    daysInMonth: daysInMonth
+    daysInMonth: daysInMonth,
+    monthlySeries: monthlySeries,
+    savingsGoalProjection: savingsGoalProjection,
+    averageMonthlySurplus: averageMonthlySurplus
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
