@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PatunganKu — Bagi Biaya & Selesaikan Utang Tanpa Drama</title>
+<meta name="description" content="Catat pengeluaran bareng, bagi rata / berbobot / nominal persis, lalu selesaikan utang dengan transfer seminimal mungkin. Gratis, data tersimpan di browser.">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="logo">🧾</span>
+    <div><h1>PatunganKu</h1><p>Bagi biaya adil, utang selesai seminimal mungkin</p></div>
+  </div>
+  <div class="groupbar">
+    <label for="groupSelect">Grup</label>
+    <select id="groupSelect"></select>
+    <button id="newGroupBtn" class="btn ghost" type="button">+ Grup</button>
+    <button id="deleteGroupBtn" class="btn ghost danger" type="button">Hapus grup</button>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="stats" id="stats"></section>
+
+  <div class="grid">
+    <div class="col">
+      <section class="card">
+        <h2>👥 Anggota</h2>
+        <form id="personForm" class="inline-form">
+          <input id="personName" type="text" placeholder="Nama anggota, mis. Budi" maxlength="30" required>
+          <button class="btn primary" type="submit">Tambah</button>
+        </form>
+        <ul id="peopleList" class="people"></ul>
+        <p class="hint">Anggota yang sudah terlibat pengeluaran tidak bisa dihapus (hapus pengeluarannya dulu).</p>
+      </section>
+
+      <section class="card">
+        <h2 id="expenseFormTitle">➕ Pengeluaran baru</h2>
+        <form id="expenseForm">
+          <label>Judul<input id="exTitle" type="text" placeholder="mis. Makan malam seafood" maxlength="80" required></label>
+          <div class="row2">
+            <label>Nominal (Rp)<input id="exAmount" type="number" min="1" step="1" placeholder="300000" required></label>
+            <label>Tanggal<input id="exDate" type="date"></label>
+          </div>
+          <div class="row2">
+            <label>Dibayar oleh<select id="exPayer"></select></label>
+            <label>Kategori<select id="exCategory"></select></label>
+          </div>
+          <fieldset>
+            <legend>Cara bagi</legend>
+            <label class="radio"><input type="radio" name="splitMode" value="equal" checked> Rata</label>
+            <label class="radio"><input type="radio" name="splitMode" value="weights"> Berbobot (mis. 2 = dobel)</label>
+            <label class="radio"><input type="radio" name="splitMode" value="exact"> Nominal persis per orang</label>
+          </fieldset>
+          <div id="participantRows"></div>
+          <p id="splitPreview" class="preview" aria-live="polite"></p>
+          <p id="formError" class="error" role="alert"></p>
+          <div class="form-actions">
+            <button class="btn primary" type="submit" id="expenseSubmit">Simpan pengeluaran</button>
+            <button class="btn ghost hidden" type="button" id="cancelEdit">Batal edit</button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <div class="col">
+      <section class="card">
+        <h2>⚖️ Saldo tiap orang</h2>
+        <div id="balances"></div>
+      </section>
+
+      <section class="card accent">
+        <h2>💸 Rencana penyelesaian</h2>
+        <p class="hint">Transfer sudah disederhanakan: bukan tiap orang bayar ke tiap orang, cukup daftar ini.</p>
+        <ul id="settlements" class="settlements"></ul>
+        <div class="form-actions">
+          <button class="btn primary" type="button" id="copySettlement">📋 Salin teks buat grup chat</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>📊 Pengeluaran per kategori</h2>
+        <div class="chartwrap"><canvas id="categoryChart" width="260" height="260"></canvas>
+        <ul id="categoryLegend" class="legend"></ul></div>
+        <ul id="insights" class="insights"></ul>
+      </section>
+    </div>
+  </div>
+
+  <section class="card">
+    <div class="list-head">
+      <h2>🧾 Daftar pengeluaran</h2>
+      <div class="filters">
+        <input id="searchInput" type="search" placeholder="Cari judul…">
+        <select id="filterCategory"><option value="">Semua kategori</option></select>
+        <select id="filterPayer"><option value="">Semua pembayar</option></select>
+      </div>
+    </div>
+    <div id="expenseList"></div>
+    <div class="form-actions wrap">
+      <button class="btn ghost" type="button" id="exportCsv">⬇ Ekspor CSV</button>
+      <button class="btn ghost" type="button" id="exportJson">⬇ Ekspor JSON (cadangan)</button>
+      <label class="btn ghost file-btn">⬆ Impor JSON<input id="importJson" type="file" accept="application/json" hidden></label>
+      <button class="btn ghost" type="button" id="loadSample">Muat data contoh</button>
+      <button class="btn ghost danger" type="button" id="resetGroup">Kosongkan grup</button>
+    </div>
+  </section>
+
+  <footer><p>Data tersimpan lokal di browser (localStorage) — tidak dikirim ke server mana pun.</p></footer>
+</main>
+<div id="toast" class="toast" role="status"></div>
+<script src="assets/split.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
