@@ -146,3 +146,39 @@ test('previousMonth dan daysInMonth menangani pergantian tahun', () => {
   assert.equal(F.daysInMonth('2026-02'), 28);
   assert.equal(F.daysInMonth('2024-02'), 29); // tahun kabisat
 });
+
+test('monthlySeries: 6 bulan urut lama->baru, bulan kosong tetap muncul', () => {
+  const series = F.monthlySeries(SAMPLE, '2026-12', 6);
+  assert.deepEqual(series.map((m) => m.month),
+    ['2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12']);
+  assert.equal(series[0].income, 0);
+  assert.equal(series[0].count, 0);
+  assert.equal(series[4].balance, 6000000 - 400000); // November
+  assert.equal(series[5].income, 6000000);            // Desember
+  assert.equal(series[5].expense, 150000);
+  // lintas tahun
+  assert.deepEqual(F.monthlySeries([], '2027-02', 3).map((m) => m.month),
+    ['2026-12', '2027-01', '2027-02']);
+});
+
+test('savingsGoalProjection: berjalan, tercapai, macet, tanpa target', () => {
+  const run = F.savingsGoalProjection(5000000, 20000000, 2500000, '2026-12');
+  assert.equal(run.status, 'berjalan');
+  assert.equal(run.remaining, 15000000);
+  assert.equal(run.monthsLeft, 6);
+  assert.equal(run.etaMonth, '2027-06');
+  assert.equal(run.progress, 0.25);
+  // pembulatan ke atas: sisa tidak habis dibagi surplus
+  assert.equal(F.savingsGoalProjection(0, 10000000, 3000000, '2026-12').monthsLeft, 4);
+  assert.equal(F.savingsGoalProjection(20000000, 20000000, 0, '2026-12').status, 'tercapai');
+  assert.equal(F.savingsGoalProjection(0, 20000000, 0, '2026-12').status, 'macet');
+  assert.equal(F.savingsGoalProjection(0, 20000000, -500000, '2026-12').status, 'macet');
+  assert.equal(F.savingsGoalProjection(0, 0, 1000000, '2026-12').status, 'tanpa-target');
+});
+
+test('averageMonthlySurplus: hanya bulan berdata yang dirata-rata', () => {
+  // Nov surplus 5,6jt; Des surplus 5,85jt; 4 bulan kosong tidak ikut
+  assert.equal(F.averageMonthlySurplus(SAMPLE, '2026-12', 6),
+    Math.round((5600000 + 5850000) / 2));
+  assert.equal(F.averageMonthlySurplus([], '2026-12', 6), 0);
+});
