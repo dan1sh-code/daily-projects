@@ -89,6 +89,30 @@
 
   <section class="panel">
     <div class="panel-head">
+      <h2>Perbandingan 6 bulan terakhir</h2>
+      <small>Pemasukan vs pengeluaran per bulan, berakhir di bulan yang dipilih.</small>
+    </div>
+    <canvas id="chart-monthly" height="240" aria-label="Grafik perbandingan enam bulan"></canvas>
+    <ul class="category-list" id="monthly-list"></ul>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Target tabungan</h2>
+      <small>Proyeksi dari rata-rata surplus bulananmu.</small>
+    </div>
+    <div class="filters">
+      <label>Tabungan saat ini (Rp)
+        <input type="number" id="goal-saved" min="0" step="100000" placeholder="5000000" /></label>
+      <label>Target (Rp)
+        <input type="number" id="goal-target" min="0" step="500000" placeholder="20000000" /></label>
+    </div>
+    <div class="progress"><div id="goal-progress" style="width:0%"></div></div>
+    <p class="budget-meta" id="goal-note">Isi tabungan saat ini dan target untuk melihat proyeksi.</p>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
       <h2>Transaksi</h2>
       <div class="filters">
         <input type="search" id="filter-search" placeholder="Cari keterangan…" aria-label="Cari keterangan" />

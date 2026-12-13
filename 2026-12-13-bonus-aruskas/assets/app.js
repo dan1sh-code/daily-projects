@@ -14,13 +14,15 @@
     '#159a6c', '#c95d8f', '#5f7670', '#b98a52', '#3aa6a0'];
   var LS_TX = 'aruskas.transactions.v1';
   var LS_BUDGET = 'aruskas.budgets.v1';
+  var LS_GOAL = 'aruskas.goal.v1';
 
   var $ = function (id) { return document.getElementById(id); };
   var state = {
     transactions: [],
     budgets: { Makanan: 1500000, Transportasi: 600000, Belanja: 800000, Tagihan: 900000, Hiburan: 400000 },
     month: currentMonth(),
-    search: '', category: '', type: ''
+    search: '', category: '', type: '',
+    goal: { saved: 0, target: 0 }
   };
 
   /* -------------------------------------------------------- data */
@@ -71,6 +73,8 @@
       state.transactions = rawTx ? JSON.parse(rawTx) : seedData();
       var rawBudget = localStorage.getItem(LS_BUDGET);
       if (rawBudget) state.budgets = Object.assign(state.budgets, JSON.parse(rawBudget));
+      var rawGoal = localStorage.getItem(LS_GOAL);
+      if (rawGoal) state.goal = Object.assign(state.goal, JSON.parse(rawGoal));
     } catch (e) {
       state.transactions = seedData();
     }
@@ -80,6 +84,7 @@
     try {
       localStorage.setItem(LS_TX, JSON.stringify(state.transactions));
       localStorage.setItem(LS_BUDGET, JSON.stringify(state.budgets));
+      localStorage.setItem(LS_GOAL, JSON.stringify(state.goal));
     } catch (e) { /* mode privat: aplikasi tetap jalan tanpa persistensi */ }
   }
 
@@ -299,12 +304,82 @@
     });
   }
 
+  var MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+                     'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  function monthLabel(month) {
+    var p = month.split('-');
+    return MONTH_NAMES[Number(p[1]) - 1] + ' ' + p[0].slice(2);
+  }
+
+  function renderMonthlyChart() {
+    var series = F.monthlySeries(state.transactions, state.month, 6);
+    $('monthly-list').innerHTML = series.map(function (m) {
+      return '<li><span>' + monthLabel(m.month) + '</span><span>' +
+        F.formatRupiah(m.income) + ' masuk · ' + F.formatRupiah(m.expense) +
+        ' keluar · <b>' + (m.balance >= 0 ? '+' : '') + F.formatRupiah(m.balance) +
+        '</b></span></li>';
+    }).join('');
+    var canvas = $('chart-monthly');
+    var c = setupCanvas(canvas), ctx = c.ctx;
+    var padT = 14, padB = 26, plotH = c.height - padT - padB;
+    var maxBar = Math.max.apply(null, series.map(function (m) {
+      return Math.max(m.income, m.expense);
+    }).concat([1]));
+    var step = c.width / series.length;
+    var barW = Math.min(34, step * 0.3);
+    ctx.strokeStyle = '#dce7e2'; ctx.lineWidth = 1;
+    for (var g = 0; g <= 3; g++) {
+      var gy = padT + (plotH / 3) * g;
+      ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(c.width, gy); ctx.stroke();
+    }
+    series.forEach(function (m, i) {
+      var x = step * i + step / 2;
+      ctx.fillStyle = '#159a6c';
+      var hi = (m.income / maxBar) * plotH * 0.92;
+      ctx.fillRect(x - barW - 2, padT + plotH - hi, barW, hi);
+      ctx.fillStyle = '#d9534f';
+      var he = (m.expense / maxBar) * plotH * 0.92;
+      ctx.fillRect(x + 2, padT + plotH - he, barW, he);
+      ctx.fillStyle = '#5f7670'; ctx.font = '11px system-ui'; ctx.textAlign = 'center';
+      ctx.fillText(monthLabel(m.month), x, c.height - 8);
+    });
+  }
+
+  function renderGoal() {
+    var savedInput = $('goal-saved'), targetInput = $('goal-target');
+    if (document.activeElement !== savedInput) savedInput.value = state.goal.saved || '';
+    if (document.activeElement !== targetInput) targetInput.value = state.goal.target || '';
+    var surplus = F.averageMonthlySurplus(state.transactions, state.month, 6);
+    var proj = F.savingsGoalProjection(state.goal.saved, state.goal.target, surplus, state.month);
+    var pct = Math.min(100, Math.round((proj.progress || 0) * 100));
+    $('goal-progress').style.width = pct + '%';
+    var note;
+    if (proj.status === 'tanpa-target') {
+      note = 'Isi tabungan saat ini dan target untuk melihat proyeksi. ' +
+        'Rata-rata surplusmu: ' + F.formatRupiah(surplus) + '/bulan.';
+    } else if (proj.status === 'tercapai') {
+      note = '🎉 Target ' + F.formatRupiah(state.goal.target) + ' sudah tercapai!';
+    } else if (proj.status === 'macet') {
+      note = 'Sisa ' + F.formatRupiah(proj.remaining) + ', tapi rata-rata surplusmu ' +
+        F.formatRupiah(surplus) + '/bulan — target belum akan tercapai. ' +
+        'Kurangi pengeluaran atau tambah pemasukan dulu ya.';
+    } else {
+      note = 'Sudah ' + pct + '% (' + F.formatRupiah(state.goal.saved) + ' dari ' +
+        F.formatRupiah(state.goal.target) + '). Dengan surplus rata-rata ' +
+        F.formatRupiah(surplus) + '/bulan, target tercapai sekitar ' +
+        proj.monthsLeft + ' bulan lagi (' + monthLabel(proj.etaMonth) + ').';
+    }
+    $('goal-note').textContent = note;
+  }
+
   function renderAll() {
     renderSummary();
     renderDailyChart();
     renderCategoryChart();
     renderInsights();
     renderBudgets();
+    renderMonthlyChart();
+    renderGoal();
     renderTable();
   }
 
@@ -438,6 +513,14 @@
     $('btn-cancel').addEventListener('click', function () { $('tx-dialog').close(); });
     $('tx-form').addEventListener('submit', onSubmit);
 
+    ['goal-saved', 'goal-target'].forEach(function (id) {
+      $(id).addEventListener('change', function () {
+        state.goal.saved = Math.max(0, Math.round(Number($('goal-saved').value) || 0));
+        state.goal.target = Math.max(0, Math.round(Number($('goal-target').value) || 0));
+        save(); renderGoal();
+      });
+    });
+
     $('btn-import').addEventListener('click', function () { $('input-import').click(); });
     $('input-import').addEventListener('change', function (e) {
       if (e.target.files[0]) onImportFile(e.target.files[0]);
@@ -463,7 +546,9 @@
     var resizeTimer = null;
     window.addEventListener('resize', function () {
       clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(function () { renderDailyChart(); renderCategoryChart(); }, 160);
+      resizeTimer = setTimeout(function () {
+        renderDailyChart(); renderCategoryChart(); renderMonthlyChart();
+      }, 160);
     });
   }
 
