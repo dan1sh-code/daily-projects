@@ -123,3 +123,38 @@ test('insights menyebut kategori terbesar dan impas', () => {
   assert.ok(ins.some((s) => s.includes('Makan')));
   assert.deepEqual(C.insights(people, [], bal, []), []);
 });
+
+test('tautan berbagi: encode-decode roundtrip, termasuk nama unicode', () => {
+  const group = {
+    name: 'Trip Bali 🌴 — café',
+    people: [{ id: 'a', name: 'Andi' }, { id: 'b', name: 'Budi Ñoño' }],
+    expenses: [{ id: 'x', title: 'Hotel', amount: 500000, payerId: 'a',
+      category: 'Penginapan', date: '2026-12-13',
+      split: { mode: 'equal', shares: { a: 1, b: 1 } } }],
+    doneSettlements: ['b>a>250000'],
+  };
+  const encoded = C.encodeShareLink(group);
+  assert.match(encoded, /^[A-Za-z0-9_-]+$/); // aman di URL, tanpa +/=
+  const back = C.decodeShareLink(encoded);
+  assert.equal(back.name, group.name);
+  assert.deepEqual(back.people, group.people);
+  assert.deepEqual(back.expenses, group.expenses);
+  assert.deepEqual(back.doneSettlements, group.doneSettlements);
+  // saldo dari grup hasil decode sama dengan aslinya
+  assert.deepEqual(
+    C.settleDebts(C.computeBalances(back.people, back.expenses)),
+    [{ fromId: 'b', toId: 'a', amount: 250000 }]);
+});
+
+test('tautan berbagi: string rusak / bukan grup ditolak', () => {
+  assert.throws(() => C.decodeShareLink(''), /kosong/);
+  assert.throws(() => C.decodeShareLink('!!!bukan-base64!!!'), /rusak|bukan/);
+  const notGroup = Buffer.from(JSON.stringify({ v: 2, people: [] })).toString('base64url');
+  assert.throws(() => C.decodeShareLink(notGroup), /bukan grup/);
+  const badExpense = Buffer.from(JSON.stringify({ v: 1, name: 'X',
+    people: [{ id: 'a', name: 'Andi' }],
+    expenses: [{ id: 'x', title: 'Hotel', amount: -5, payerId: 'a',
+      split: { mode: 'equal', shares: { a: 1 } } }] })).toString('base64url');
+  assert.throws(() => C.decodeShareLink(badExpense), /tidak valid/);
+  assert.throws(() => C.encodeShareLink(null), /tidak valid/);
+});
