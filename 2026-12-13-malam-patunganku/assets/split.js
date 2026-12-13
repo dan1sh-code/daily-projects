@@ -199,9 +199,59 @@
     return lines.join('\n');
   }
 
+  /**
+   * Tautan berbagi: satu grup di-encode ke string base64url yang aman
+   * ditempel di URL hash (#share=...), jadi teman bisa membuka saldo grup
+   * tanpa akun/server. UTF-8 aman (nama beraksen/emoji tidak rusak).
+   * decodeShareLink mengembalikan grup yang sudah divalidasi bentuknya,
+   * atau melempar Error bila string rusak/bukan grup PatunganKu.
+   */
+  function encodeShareLink(group) {
+    if (!group || !Array.isArray(group.people) || !Array.isArray(group.expenses)) {
+      throw new Error('Grup tidak valid untuk dibagikan');
+    }
+    const payload = JSON.stringify({
+      v: 1, name: String(group.name || 'Grup patungan'),
+      people: group.people, expenses: group.expenses,
+      doneSettlements: group.doneSettlements || [],
+    });
+    const bytes = new TextEncoder().encode(payload);
+    let bin = '';
+    bytes.forEach((b) => { bin += String.fromCharCode(b); });
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  function decodeShareLink(encoded) {
+    if (!encoded || typeof encoded !== 'string') throw new Error('Tautan berbagi kosong');
+    const b64 = encoded.replace(/-/g, '+').replace(/_/g, '/');
+    let payload;
+    try {
+      const bin = atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4));
+      const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+      payload = JSON.parse(new TextDecoder().decode(bytes));
+    } catch (e) { throw new Error('Tautan berbagi rusak atau tidak dikenali'); }
+    if (!payload || payload.v !== 1 || !Array.isArray(payload.people) ||
+        !Array.isArray(payload.expenses)) {
+      throw new Error('Tautan berbagi bukan grup PatunganKu');
+    }
+    for (const p of payload.people) {
+      if (!p || !p.id || !p.name) throw new Error('Data anggota di tautan tidak valid');
+    }
+    const ids = payload.people.map((p) => p.id);
+    for (const ex of payload.expenses) {
+      const errors = validateExpense(ex, ids);
+      if (errors.length) throw new Error('Data pengeluaran di tautan tidak valid: ' + errors[0]);
+    }
+    return {
+      name: String(payload.name || 'Grup patungan'),
+      people: payload.people, expenses: payload.expenses,
+      doneSettlements: Array.isArray(payload.doneSettlements) ? payload.doneSettlements : [],
+    };
+  }
+
   return {
     CATEGORIES, formatRupiah, allocate, splitShares, validateExpense,
     computeBalances, settleDebts, summarizeCategories, filterExpenses,
-    insights, expensesToCSV, settlementText,
+    insights, expensesToCSV, settlementText, encodeShareLink, decodeShareLink,
   };
 });
