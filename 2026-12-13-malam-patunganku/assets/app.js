@@ -299,6 +299,26 @@
     try { await navigator.clipboard.writeText(text); toast('Teks penyelesaian tersalin — tinggal tempel ke grup chat.'); }
     catch (e) { prompt('Salin teks ini:', text); }
   });
+  $('copyShareLink').addEventListener('click', async () => {
+    try {
+      const url = location.href.split('#')[0] + '#share=' + C.encodeShareLink(group());
+      await navigator.clipboard.writeText(url);
+      toast('Tautan berbagi tersalin — teman yang membuka akan melihat grup ini sebagai grup baru.');
+    } catch (e) { toast('Gagal membuat tautan berbagi: ' + e.message); }
+  });
+  // Buka tautan berbagi (#share=...): grup masuk sebagai grup BARU, data lama aman.
+  function importFromShareLink() {
+    const m = location.hash.match(/#share=([A-Za-z0-9_-]+)/);
+    if (!m) return;
+    try {
+      const shared = C.decodeShareLink(m[1]);
+      const g = { id: uid(), name: shared.name + ' (dari tautan)', people: shared.people,
+        expenses: shared.expenses, doneSettlements: shared.doneSettlements };
+      state.groups.push(g); state.activeGroupId = g.id; save();
+      history.replaceState(null, '', location.href.split('#')[0]);
+      setTimeout(() => toast('Grup "' + shared.name + '" dimuat dari tautan berbagi.'), 50);
+    } catch (e) { setTimeout(() => toast(e.message), 50); }
+  }
   $('exportCsv').addEventListener('click', () =>
     download('patunganku-' + group().name.replace(/\W+/g, '-').toLowerCase() + '.csv',
       C.expensesToCSV(group().expenses, group().people), 'text/csv'));
@@ -324,5 +344,6 @@
   });
 
   $('exDate').value = new Date().toISOString().slice(0, 10);
+  importFromShareLink();
   render();
 })();
