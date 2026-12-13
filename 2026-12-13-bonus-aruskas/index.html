@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ArusKas — Dashboard Keuangan Pribadi</title>
+<meta name="description" content="Catat pemasukan dan pengeluaran, pantau anggaran per kategori, lihat grafik arus kas dan insight otomatis. Data tersimpan lokal di browser." />
+<link rel="stylesheet" href="assets/styles.css" />
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true">≋</span>
+    <div>
+      <h1>ArusKas</h1>
+      <p>Dashboard keuangan pribadi</p>
+    </div>
+  </div>
+  <div class="topbar-actions">
+    <label class="month-picker">
+      <span>Bulan</span>
+      <input type="month" id="filter-month" />
+    </label>
+    <button type="button" id="btn-import" class="btn btn-ghost">Impor CSV</button>
+    <input type="file" id="input-import" accept=".csv,text/csv" hidden />
+    <button type="button" id="btn-export" class="btn btn-ghost">Ekspor CSV</button>
+    <button type="button" id="btn-add" class="btn btn-primary">+ Transaksi</button>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="cards" aria-label="Ringkasan bulan ini">
+    <article class="card card-income">
+      <span class="card-label">Pemasukan</span>
+      <strong id="sum-income">Rp0</strong>
+      <small id="sum-income-note"></small>
+    </article>
+    <article class="card card-expense">
+      <span class="card-label">Pengeluaran</span>
+      <strong id="sum-expense">Rp0</strong>
+      <small id="sum-expense-note"></small>
+    </article>
+    <article class="card card-balance">
+      <span class="card-label">Saldo bulan ini</span>
+      <strong id="sum-balance">Rp0</strong>
+      <small id="sum-balance-note"></small>
+    </article>
+    <article class="card">
+      <span class="card-label">Rata-rata pengeluaran / hari</span>
+      <strong id="sum-avg">Rp0</strong>
+      <small id="sum-avg-note"></small>
+    </article>
+  </section>
+
+  <section class="panel panel-chart">
+    <div class="panel-head">
+      <h2>Arus kas harian</h2>
+      <div class="legend">
+        <span><i class="dot dot-income"></i>Masuk</span>
+        <span><i class="dot dot-expense"></i>Keluar</span>
+        <span><i class="dot dot-line"></i>Saldo kumulatif</span>
+      </div>
+    </div>
+    <canvas id="chart-daily" height="260" aria-label="Grafik arus kas harian"></canvas>
+    <p class="empty-note" id="chart-daily-empty" hidden>Belum ada transaksi di bulan ini.</p>
+  </section>
+
+  <div class="columns">
+    <section class="panel">
+      <div class="panel-head"><h2>Pengeluaran per kategori</h2></div>
+      <canvas id="chart-category" height="240" aria-label="Grafik pengeluaran per kategori"></canvas>
+      <ul class="category-list" id="category-list"></ul>
+      <p class="empty-note" id="category-empty" hidden>Belum ada pengeluaran di bulan ini.</p>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>Insight otomatis</h2></div>
+      <ul class="insights" id="insights"></ul>
+    </section>
+  </div>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Anggaran per kategori</h2>
+      <small>Atur batas bulanan, ArusKas memberi peringatan sebelum lewat.</small>
+    </div>
+    <div id="budget-list" class="budget-list"></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Transaksi</h2>
+      <div class="filters">
+        <input type="search" id="filter-search" placeholder="Cari keterangan…" aria-label="Cari keterangan" />
+        <select id="filter-category" aria-label="Filter kategori">
+          <option value="">Semua kategori</option>
+        </select>
+        <select id="filter-type" aria-label="Filter tipe">
+          <option value="">Masuk + keluar</option>
+          <option value="masuk">Pemasukan</option>
+          <option value="keluar">Pengeluaran</option>
+        </select>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Tanggal</th><th>Keterangan</th><th>Kategori</th><th class="num">Nominal</th><th><span class="sr-only">Aksi</span></th></tr>
+        </thead>
+        <tbody id="tx-body"></tbody>
+      </table>
+      <div class="empty-state" id="tx-empty" hidden>
+        <p><strong>Tidak ada transaksi yang cocok.</strong></p>
+        <p>Ubah filter, impor CSV, atau tambahkan transaksi pertama bulan ini.</p>
+        <button type="button" class="btn btn-primary" id="btn-add-empty">+ Tambah transaksi</button>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <p>Data tersimpan lokal di browser ini (localStorage) — tidak dikirim ke mana pun.
+       <button type="button" id="btn-reset" class="linklike">Muat ulang data contoh</button> ·
+       <button type="button" id="btn-clear" class="linklike">Hapus semua data</button></p>
+  </footer>
+</main>
+
+<dialog id="tx-dialog">
+  <form id="tx-form" method="dialog">
+    <h2 id="tx-form-title">Tambah transaksi</h2>
+    <input type="hidden" id="f-id" />
+    <label>Tanggal <input type="date" id="f-date" required /></label>
+    <label>Keterangan <input type="text" id="f-description" placeholder="mis. Makan siang" required maxlength="80" /></label>
+    <div class="form-row">
+      <label>Kategori
+        <select id="f-category"></select>
+      </label>
+      <label>Tipe
+        <select id="f-type">
+          <option value="keluar">Pengeluaran</option>
+          <option value="masuk">Pemasukan</option>
+        </select>
+      </label>
+    </div>
+    <label>Nominal (Rp) <input type="number" id="f-amount" min="1" step="500" placeholder="50000" required /></label>
+    <p class="form-error" id="f-error" hidden></p>
+    <div class="form-actions">
+      <button type="button" class="btn btn-ghost" id="btn-cancel">Batal</button>
+      <button type="submit" class="btn btn-primary">Simpan</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="assets/finance.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

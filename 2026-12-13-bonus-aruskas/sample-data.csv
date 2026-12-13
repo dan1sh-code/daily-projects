@@ -1,0 +1,13 @@
+tanggal,keterangan,kategori,tipe,nominal
+2026-12-01,Gaji bulanan,Gaji,masuk,6500000
+2026-12-02,Belanja bulanan supermarket,Belanja,keluar,920000
+2026-12-03,Listrik + internet,Tagihan,keluar,645000
+2026-12-04,Makan siang kantor,Makanan,keluar,45000
+2026-12-05,Transportasi ojol,Transportasi,keluar,68000
+2026-12-06,Kopi susu,Makanan,keluar,28000
+2026-12-07,Buku pemrograman,Pendidikan,keluar,210000
+2026-12-08,"Makan malam, keluarga",Makanan,keluar,385000
+2026-12-09,Bensin motor,Transportasi,keluar,150000
+2026-12-10,Langganan streaming,Hiburan,keluar,79000
+2026-12-11,Vitamin dan obat,Kesehatan,keluar,165000
+2026-12-12,Proyek freelance dashboard,Freelance,masuk,2000000
