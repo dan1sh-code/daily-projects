@@ -26,6 +26,9 @@ tidak ada selisih pecahan).
 - **Saldo per orang** (nalangin vs jatah vs bersih) dengan bar visual.
 - **Rencana penyelesaian** transfer minimal + tandai "sudah transfer" +
   tombol salin teks siap tempel ke grup WhatsApp.
+- **Tautan berbagi grup** — satu grup di-encode ke URL (`#share=...`),
+  teman yang membuka tautannya langsung melihat grup itu sebagai grup baru
+  di browsernya, tanpa akun dan tanpa server.
 - **Grafik donat** pengeluaran per kategori (canvas, tanpa library) dan
   insight otomatis (kategori terbesar, siapa paling sering nalangin, dst.).
 - **CRUD penuh**: tambah/edit/hapus pengeluaran, cari judul, filter kategori
@@ -50,7 +53,7 @@ bawaan Node.js:
 node --test "tests/*.test.js"
 ```
 
-15 test mencakup: pembagian rata/berbobot dengan sisa pembulatan, validasi
+17 test mencakup: tautan berbagi (roundtrip unicode + penolakan tautan rusak), pembagian rata/berbobot dengan sisa pembulatan, validasi
 nominal persis, saldo, penyederhanaan utang (termasuk rantai melingkar yang
 impas dan jaminan saldo nol setelah semua transfer), ringkasan kategori,
 filter, ekspor CSV, dan teks penyelesaian.
@@ -71,8 +74,6 @@ filter, ekspor CSV, dan teks penyelesaian.
 
 ## Ide pengembangan lanjutan
 
-- Tautan berbagi grup (data di-encode ke URL) supaya teman bisa lihat saldo
-  tanpa akun.
 - Multi-mata-uang dengan kurs manual untuk trip luar negeri.
 - Foto struk + OCR nominal, pengingat otomatis untuk yang belum transfer.
 - Mode "tandai lunas sebagian" untuk cicilan penyelesaian.

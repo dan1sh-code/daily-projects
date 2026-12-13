@@ -17,6 +17,11 @@ supaya data tidak terkunci di satu aplikasi.
 
 ## Fitur
 
+- **Perbandingan 6 bulan terakhir** — grafik batang pemasukan vs pengeluaran
+  per bulan plus daftar surplus tiap bulan.
+- **Target tabungan** — isi tabungan saat ini + target, ArusKas memproyeksi
+  kapan tercapai dari rata-rata surplus bulananmu (tersimpan di localStorage).
+
 - **CRUD transaksi** — tanggal, keterangan, kategori, tipe masuk/keluar,
   nominal; validasi di sisi klien, tersimpan di `localStorage`.
 - **Data contoh realistis** dua bulan saat pertama dibuka (termasuk gaji,
@@ -107,7 +112,6 @@ Lihat `sample-data.csv` untuk contoh lengkap yang siap diimpor.
 ## Ide lanjutan
 
 - Transaksi berulang (gaji, langganan) yang dibuat otomatis tiap bulan.
-- Target tabungan dengan proyeksi tanggal tercapai berdasarkan savings rate.
-- Perbandingan antar-bulan (grafik 6 bulan terakhir) dan ekspor laporan PDF.
+- Ekspor laporan PDF.
 - Sinkronisasi opsional terenkripsi antar-perangkat.
 - Kategori kustom dengan ikon dan warna sendiri.
