@@ -1,0 +1,1 @@
+{"description":"Visualizer pathfinding interaktif: A*, Dijkstra, BFS, dan Greedy Best-First di grid yang bisa digambar sendiri.","license":"MIT","name":"pathlab","scripts":{"start":"python3 -m http.server 8000","test":"node --test tests/*.test.js"},"type":"module","version":"1.0.0"}
