@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "loglens"
+version = "1.0.0"
+description = "Analyzer log server offline: statistik trafik, deteksi brute-force/scanner/serangan, laporan HTML/JSON/CSV"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+keywords = ["log-analysis", "security", "nginx", "apache", "incident-response"]
+# Sengaja tanpa dependensi eksternal: cukup pustaka standar Python.
+dependencies = []
+
+[project.scripts]
+loglens = "loglens.cli:main"
+
+[tool.setuptools]
+packages = ["loglens"]

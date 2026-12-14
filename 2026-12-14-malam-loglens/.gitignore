@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+laporan.html
+laporan.json
+temuan.csv
