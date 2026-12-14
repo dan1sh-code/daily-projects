@@ -10,6 +10,7 @@ C++ programs, IoT simulations, and more.
 ## Projects
 
 <!-- newest first; one line per project: - [YYYY-MM-DD pagi/malam — Title](folder) — one-line description -->
+- [2026-12-14 pagi — PathLab](2026-12-14-pagi-pathlab) — Visualizer pathfinding interaktif: editor grid dinding & medan berat, animasi A*/Dijkstra/BFS/Greedy, tabel perbandingan algoritma, labirin otomatis, skenario localStorage + share link, 16 unit test
 - [2026-12-13 malam — PatunganKu](2026-12-13-malam-patunganku) — Split-bill multi-grup: bagi rata/berbobot/nominal persis, penyelesaian utang transfer minimal, grafik kategori, ekspor CSV/JSON, 15 unit test
 - [2026-12-13 bonus — ArusKas](2026-12-13-bonus-aruskas) — Dashboard keuangan pribadi: CRUD transaksi, grafik arus kas canvas, anggaran per kategori, insight otomatis, impor/ekspor CSV, unit test
 - [2026-12-13 pagi — Generator Kata Sandi Aman](2026-12-13-pagi-generator-kata-sandi-aman) — Tool CLI Python buat kata sandi acak kriptografis, frasa sandi Bahasa Indonesia, dan cek kekuatan kata sandi
