@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Leksika — Belajar Kosakata dengan Spaced Repetition</title>
+<meta name="description" content="Aplikasi belajar kosakata bahasa Inggris offline dengan algoritma spaced repetition SM-2, kuis pilihan ganda & ketik, statistik, dan impor/ekspor deck.">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="logo">L</span><div><h1>Leksika</h1><p>Spaced repetition SM-2 · offline</p></div></div>
+  <div class="streak" id="streakBadge" title="Hari belajar beruntun">🔥 0 hari</div>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button class="tab active" data-tab="dashboard" role="tab">📊 Dasbor</button>
+  <button class="tab" data-tab="study" role="tab">🃏 Belajar <span class="pill" id="duePill">0</span></button>
+  <button class="tab" data-tab="quiz" role="tab">✍️ Kuis</button>
+  <button class="tab" data-tab="deck" role="tab">🗂️ Deck Saya</button>
+</nav>
+
+<main>
+  <!-- ============ DASBOR ============ -->
+  <section id="tab-dashboard" class="panel active">
+    <div class="stats" id="statCards"></div>
+    <div class="grid2">
+      <div class="card">
+        <h2>Ramalan beban review (14 hari)</h2>
+        <canvas id="forecastChart" width="640" height="240" aria-label="Grafik ramalan review"></canvas>
+        <p class="hint">Jumlah kartu yang jatuh tempo tiap hari berdasarkan jadwal SM-2 saat ini.</p>
+      </div>
+      <div class="card">
+        <h2>Penguasaan per kategori</h2>
+        <div id="categoryBars"></div>
+        <h2 style="margin-top:1.2rem">Kartu paling sulit</h2>
+        <ol id="hardestList" class="hardest"></ol>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Bagaimana SM-2 bekerja?</h2>
+      <p>Setiap kartu punya <strong>faktor kemudahan (EF)</strong> mulai 2,5 dan <strong>interval</strong> antar-review.
+      Nilai ingatanmu 0–5: nilai &lt; 3 mengulang kartu dari awal (interval 1 hari), nilai ≥ 3 menaikkan interval
+      (1 hari → 6 hari → interval × EF). EF ikut disesuaikan dari nilaimu, minimum 1,3 — jadi kata yang sering
+      kamu lupakan otomatis muncul lebih sering, kata yang sudah hafal jarang mengganggu.</p>
+      <button class="btn primary" id="startStudyBtn">Mulai belajar kartu jatuh tempo →</button>
+    </div>
+  </section>
+
+  <!-- ============ BELAJAR ============ -->
+  <section id="tab-study" class="panel">
+    <div class="card study-card">
+      <div class="study-head">
+        <span id="studyProgress">—</span>
+        <label class="inline">Batas kartu baru/hari
+          <input type="number" id="newLimit" min="0" max="100" value="10">
+        </label>
+      </div>
+      <div class="progress"><div id="studyBar"></div></div>
+      <div id="flashcard" class="flashcard" tabindex="0" title="Klik / spasi untuk membalik">
+        <div class="fc-tag" id="fcTag"></div>
+        <div class="fc-front" id="fcFront">—</div>
+        <div class="fc-back hidden" id="fcBack"></div>
+        <div class="fc-hint" id="fcHint">Klik kartu untuk melihat arti</div>
+      </div>
+      <div id="gradeRow" class="grades hidden">
+        <button class="grade g0" data-grade="0">0<small>lupa total</small></button>
+        <button class="grade g1" data-grade="1">1<small>salah</small></button>
+        <button class="grade g2" data-grade="2">2<small>susah</small></button>
+        <button class="grade g3" data-grade="3">3<small>bisa, berat</small></button>
+        <button class="grade g4" data-grade="4">4<small>bisa</small></button>
+        <button class="grade g5" data-grade="5">5<small>gampang</small></button>
+      </div>
+      <p class="hint" id="studyMsg"></p>
+    </div>
+  </section>
+
+  <!-- ============ KUIS ============ -->
+  <section id="tab-quiz" class="panel">
+    <div class="card">
+      <div class="quiz-setup">
+        <label>Mode
+          <select id="quizMode">
+            <option value="mc">Pilihan ganda (EN → ID)</option>
+            <option value="typing">Ketik kata (ID → EN)</option>
+          </select>
+        </label>
+        <label>Jumlah soal
+          <select id="quizCount"><option>5</option><option selected>10</option><option>20</option></select>
+        </label>
+        <button class="btn primary" id="quizStart">Mulai kuis</button>
+        <span id="quizScore" class="hint"></span>
+      </div>
+      <div id="quizArea"></div>
+    </div>
+  </section>
+
+  <!-- ============ DECK ============ -->
+  <section id="tab-deck" class="panel">
+    <div class="card">
+      <h2 id="formTitle">Tambah kartu</h2>
+      <form id="cardForm" class="form-grid">
+        <input type="hidden" id="fId">
+        <label>Kata (EN) *<input id="fFront" required maxlength="80" placeholder="mis. resilient"></label>
+        <label>Arti (ID) *<input id="fBack" required maxlength="120" placeholder="mis. tangguh, ulet"></label>
+        <label>Kategori<input id="fCategory" maxlength="40" placeholder="mis. Akademik" list="catList"><datalist id="catList"></datalist></label>
+        <label>Contoh kalimat<input id="fExample" maxlength="200" placeholder="She is resilient under pressure."></label>
+        <div class="form-actions">
+          <button class="btn primary" type="submit" id="saveBtn">Simpan kartu</button>
+          <button class="btn ghost hidden" type="button" id="cancelEdit">Batal edit</button>
+        </div>
+      </form>
+      <p class="error" id="formError"></p>
+    </div>
+
+    <div class="card">
+      <div class="toolbar">
+        <input type="search" id="searchBox" placeholder="🔎 Cari kata, arti, contoh…">
+        <select id="filterCategory"><option value="">Semua kategori</option></select>
+        <select id="filterState">
+          <option value="">Semua status</option><option value="new">Baru</option>
+          <option value="due">Jatuh tempo</option><option value="learning">Belajar</option>
+          <option value="mastered">Dikuasai</option>
+        </select>
+        <select id="sortBy">
+          <option value="front">Urut: kata A–Z</option><option value="due">Urut: jatuh tempo</option>
+          <option value="ef">Urut: tersulit (EF rendah)</option><option value="interval">Urut: interval terpanjang</option>
+        </select>
+      </div>
+      <div class="toolbar">
+        <button class="btn" id="exportJson">⬇ Ekspor JSON</button>
+        <button class="btn" id="exportCsv">⬇ Ekspor CSV</button>
+        <label class="btn file-btn">⬆ Impor JSON/CSV<input type="file" id="importFile" accept=".json,.csv,text/csv,application/json" hidden></label>
+        <button class="btn" id="resetSample">↺ Muat ulang deck contoh</button>
+        <button class="btn danger" id="clearAll">🗑 Hapus semua</button>
+      </div>
+      <p class="hint" id="deckMsg"></p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Kata</th><th>Arti</th><th>Kategori</th><th>Status</th><th>Interval</th><th>EF</th><th>Jatuh tempo</th><th></th></tr></thead>
+        <tbody id="deckBody"></tbody>
+      </table></div>
+      <p class="hint" id="deckCount"></p>
+    </div>
+  </section>
+</main>
+
+<footer>Leksika — data tersimpan lokal di browsermu (localStorage). Tanpa akun, tanpa server, tanpa API key.</footer>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

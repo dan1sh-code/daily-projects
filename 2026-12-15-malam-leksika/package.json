@@ -1,0 +1,1 @@
+{"description":"Belajar kosakata bahasa Inggris dengan spaced repetition SM-2 — offline, tanpa dependensi.","license":"MIT","name":"leksika","scripts":{"start":"python3 -m http.server 8000","test":"node --test tests/srs.test.js tests/deck.test.js"},"type":"module","version":"1.0.0"}
