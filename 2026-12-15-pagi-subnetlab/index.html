@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SubnetLab — Visualizer Subnet &amp; Perencana VLSM</title>
+<meta name="description" content="Hitung subnet IPv4, pecah jaringan, rencanakan alokasi VLSM, dan latihan subnetting. Offline, tanpa API key.">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <p class="eyebrow">LAB JARINGAN · IPv4 · VLSM</p>
+    <h1>Subnet<span>Lab</span></h1>
+    <p class="lede">Merancang pengalamatan IP tanpa kalkulator saku dan coretan biner yang rawan salah.
+      Masukkan CIDR, lihat bit network/host-nya, pecah jadi subnet, lalu alokasikan kebutuhan
+      tiap ruangan dengan VLSM — lengkap dengan sisa ruang dan ekspor CSV buat laporan.</p>
+    <div class="hero-stats" id="heroStats" aria-live="polite"></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <nav class="tabs" role="tablist" aria-label="Fitur SubnetLab">
+    <button role="tab" data-tab="calc" aria-selected="true">🧮 Kalkulator Subnet</button>
+    <button role="tab" data-tab="split" aria-selected="false">✂️ Pecah Subnet</button>
+    <button role="tab" data-tab="vlsm" aria-selected="false">🗂️ Perencana VLSM</button>
+    <button role="tab" data-tab="quiz" aria-selected="false">🎯 Kuis Latihan</button>
+  </nav>
+
+  <!-- ============ KALKULATOR ============ -->
+  <section id="tab-calc" class="panel" role="tabpanel">
+    <form id="calcForm" class="card">
+      <label for="cidrInput">Alamat IP / CIDR</label>
+      <div class="row">
+        <input id="cidrInput" value="192.168.10.77/26" autocomplete="off" spellcheck="false"
+               placeholder="mis. 172.16.5.200/22 atau 10.0.0.1 255.255.255.0">
+        <button type="submit" class="primary">Hitung</button>
+      </div>
+      <div class="presets" id="presets" aria-label="Contoh cepat"></div>
+      <p class="error" id="calcError" role="alert" hidden></p>
+      <label class="slider-label" for="prefixRange">Geser prefix: <strong id="prefixLabel">/26</strong>
+        <span class="hint">(host usable: <span id="prefixHosts">62</span>)</span></label>
+      <input type="range" id="prefixRange" min="0" max="32" value="26">
+    </form>
+
+    <div class="grid-2">
+      <article class="card" id="calcResult" aria-live="polite"></article>
+      <article class="card">
+        <h2>Visualisasi Bit</h2>
+        <p class="hint">Bit <span class="sw net"></span> network &nbsp; bit <span class="sw host"></span> host.
+          Garis putus = batas prefix.</p>
+        <div id="bitView"></div>
+        <div id="addressBar" class="addr-bar" aria-label="Posisi alamat dalam blok"></div>
+        <p class="hint" id="addressBarCaption"></p>
+      </article>
+    </div>
+
+    <article class="card">
+      <div class="card-head"><h2>Riwayat Perhitungan</h2>
+        <button id="clearHistory" class="ghost">Bersihkan</button></div>
+      <div id="historyList" class="history"></div>
+    </article>
+  </section>
+
+  <!-- ============ PECAH SUBNET ============ -->
+  <section id="tab-split" class="panel" role="tabpanel" hidden>
+    <form id="splitForm" class="card">
+      <div class="grid-form">
+        <label>Jaringan induk (CIDR)
+          <input id="splitBase" value="192.168.1.0/24" autocomplete="off" spellcheck="false"></label>
+        <label>Prefix baru
+          <input id="splitPrefix" type="number" min="0" max="32" value="27"></label>
+        <label>atau jumlah subnet yang dibutuhkan
+          <input id="splitCount" type="number" min="1" placeholder="mis. 6"></label>
+      </div>
+      <button type="submit" class="primary">Pecah Jaringan</button>
+      <p class="error" id="splitError" role="alert" hidden></p>
+    </form>
+    <article class="card">
+      <div class="card-head"><h2 id="splitTitle">Hasil Pemecahan</h2>
+        <button id="splitCsv" class="ghost" disabled>⬇ Ekspor CSV</button></div>
+      <p class="hint" id="splitSummary">Belum ada hasil — pecah jaringan induk di atas.</p>
+      <div class="table-wrap"><table id="splitTable"></table></div>
+    </article>
+  </section>
+
+  <!-- ============ VLSM ============ -->
+  <section id="tab-vlsm" class="panel" role="tabpanel" hidden>
+    <div class="card">
+      <div class="grid-form">
+        <label>Blok alamat induk (CIDR)
+          <input id="vlsmBase" value="192.168.10.0/24" autocomplete="off" spellcheck="false"></label>
+        <div class="align-end">
+          <button id="vlsmExample" class="ghost">Muat contoh kampus</button>
+          <button id="vlsmClear" class="ghost">Kosongkan</button>
+        </div>
+      </div>
+      <form id="reqForm" class="row">
+        <input id="reqName" placeholder="Nama segmen (mis. Lab Komputer)" maxlength="40" required>
+        <input id="reqHosts" type="number" min="1" max="16777214" placeholder="Host dibutuhkan" required>
+        <button type="submit" class="primary" id="reqSubmit">+ Tambah Segmen</button>
+        <button type="button" class="ghost" id="reqCancel" hidden>Batal edit</button>
+      </form>
+      <p class="error" id="vlsmError" role="alert" hidden></p>
+      <div id="reqList" class="req-list"></div>
+    </div>
+
+    <article class="card">
+      <div class="card-head"><h2>Rencana Alokasi VLSM</h2>
+        <div><button id="vlsmCopy" class="ghost">📋 Salin Ringkasan</button>
+        <button id="vlsmCsv" class="ghost">⬇ Ekspor CSV</button></div></div>
+      <div id="vlsmUsage"></div>
+      <div class="table-wrap"><table id="vlsmTable"></table></div>
+      <p class="hint" id="vlsmNote"></p>
+    </article>
+  </section>
+
+  <!-- ============ KUIS ============ -->
+  <section id="tab-quiz" class="panel" role="tabpanel" hidden>
+    <div class="card">
+      <div class="card-head"><h2>Kuis Subnetting</h2>
+        <label class="inline">Level
+          <select id="quizLevel">
+            <option value="mudah">Mudah (/24–/30)</option>
+            <option value="sedang" selected>Sedang (/16–/30)</option>
+            <option value="sulit">Sulit (/8–/30)</option>
+          </select></label></div>
+      <div class="quiz-score" id="quizScore" aria-live="polite"></div>
+      <p class="quiz-q" id="quizQuestion">Tekan “Soal Baru” untuk mulai.</p>
+      <form id="quizForm" class="row">
+        <input id="quizAnswer" placeholder="Jawabanmu…" autocomplete="off" spellcheck="false">
+        <button type="submit" class="primary">Periksa</button>
+        <button type="button" id="quizNext" class="ghost">Soal Baru ↻</button>
+      </form>
+      <p id="quizFeedback" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <footer>
+    <p>SubnetLab berjalan 100% offline di browser — data segmen VLSM &amp; riwayat tersimpan di
+       <code>localStorage</code>. Logika inti di <code>js/ip.js</code>, <code>js/vlsm.js</code>,
+       <code>js/quiz.js</code> dan diuji dengan <code>node --test</code>.</p>
+  </footer>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
