@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AlurKu — Kanban dengan Analitik Alur Kerja</title>
+<meta name="description" content="Papan kanban drag-and-drop offline dengan batas WIP, dependensi antar kartu, cycle time, throughput, dan ramalan penyelesaian.">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo" aria-hidden="true">▦</div>
+    <div>
+      <h1>AlurKu</h1>
+      <p>Kanban yang tidak cuma memindah kartu — ia mengukur alurnya.</p>
+    </div>
+  </div>
+  <div class="top-actions">
+    <button id="btn-analytics" class="btn ghost" type="button">📊 Analitik</button>
+    <button id="btn-export-json" class="btn ghost" type="button">Ekspor JSON</button>
+    <button id="btn-export-csv" class="btn ghost" type="button">Ekspor CSV</button>
+    <label class="btn ghost file-btn">Impor JSON
+      <input id="input-import" type="file" accept="application/json,.json" hidden>
+    </label>
+    <button id="btn-reset" class="btn ghost danger" type="button">Data contoh</button>
+    <button id="btn-add" class="btn primary" type="button">+ Kartu baru</button>
+  </div>
+</header>
+
+<section class="toolbar" aria-label="Pencarian dan filter">
+  <input id="filter-query" type="search" placeholder="Cari judul, deskripsi, orang, atau tag…" aria-label="Cari kartu">
+  <select id="filter-assignee" aria-label="Filter penanggung jawab"></select>
+  <select id="filter-priority" aria-label="Filter prioritas">
+    <option value="">Semua prioritas</option>
+    <option value="kritis">Kritis</option>
+    <option value="tinggi">Tinggi</option>
+    <option value="sedang">Sedang</option>
+    <option value="rendah">Rendah</option>
+  </select>
+  <select id="filter-tag" aria-label="Filter tag"></select>
+  <select id="sort-mode" aria-label="Urutan kartu">
+    <option value="skor">Urut: skor prioritas</option>
+    <option value="tenggat">Urut: tenggat terdekat</option>
+    <option value="terlama-di-kolom">Urut: paling lama di kolom</option>
+    <option value="terbaru">Urut: terbaru</option>
+  </select>
+  <label class="check"><input id="filter-blocked" type="checkbox"> Terblokir saja</label>
+  <label class="check"><input id="filter-overdue" type="checkbox"> Lewat tenggat saja</label>
+  <span id="filter-count" class="muted" role="status"></span>
+</section>
+
+<div id="alerts" class="alerts" aria-live="polite"></div>
+
+<main id="board" class="board" aria-label="Papan kanban"></main>
+
+<section id="analytics" class="analytics" hidden>
+  <div class="analytics-head">
+    <h2>Analitik alur kerja</h2>
+    <p class="muted">Dihitung langsung dari riwayat perpindahan kartu — bukan angka karangan.
+      Cycle time = mulai dikerjakan → selesai. Lead time = dibuat → selesai.</p>
+  </div>
+  <div id="metric-cards" class="metric-cards"></div>
+  <div class="analytics-grid">
+    <div class="panel">
+      <h3>Throughput 14 hari terakhir</h3>
+      <canvas id="chart-throughput" width="640" height="220" aria-label="Grafik batang kartu selesai per hari"></canvas>
+      <p id="throughput-note" class="muted"></p>
+    </div>
+    <div class="panel">
+      <h3>Sebaran kartu per kolom</h3>
+      <canvas id="chart-columns" width="640" height="220" aria-label="Grafik batang jumlah kartu per kolom"></canvas>
+      <p id="columns-note" class="muted"></p>
+    </div>
+    <div class="panel">
+      <h3>⏳ Paling lama diam di kolom</h3>
+      <ul id="aging-list" class="plain-list"></ul>
+    </div>
+    <div class="panel">
+      <h3>🚧 Terblokir &amp; lewat tenggat</h3>
+      <ul id="risk-list" class="plain-list"></ul>
+    </div>
+    <div class="panel">
+      <h3>👥 Beban kerja terbuka per orang</h3>
+      <ul id="assignee-list" class="plain-list"></ul>
+    </div>
+    <div class="panel">
+      <h3>➡️ Layak ditarik berikutnya</h3>
+      <p class="muted">Skor = prioritas + urgensi tenggat + umur kartu − penalti terblokir.</p>
+      <ul id="next-list" class="plain-list"></ul>
+    </div>
+  </div>
+</section>
+
+<footer class="footer">
+  <p>AlurKu berjalan 100% offline. Data tersimpan di <code>localStorage</code> peramban ini —
+     ekspor JSON untuk cadangan atau pindah perangkat.</p>
+</footer>
+
+<dialog id="task-dialog" class="dialog">
+  <form id="task-form" method="dialog">
+    <h2 id="dialog-title">Kartu baru</h2>
+    <input type="hidden" id="field-id">
+    <label>Judul *
+      <input id="field-title" required maxlength="140" placeholder="Mis. Perbaiki bug pembayaran">
+    </label>
+    <label>Deskripsi
+      <textarea id="field-description" rows="3" placeholder="Konteks, kriteria selesai, tautan…"></textarea>
+    </label>
+    <div class="form-grid">
+      <label>Kolom
+        <select id="field-column">
+          <option value="backlog">Backlog</option>
+          <option value="doing">Dikerjakan</option>
+          <option value="review">Review</option>
+          <option value="done">Selesai</option>
+        </select>
+      </label>
+      <label>Prioritas
+        <select id="field-priority">
+          <option value="rendah">Rendah</option>
+          <option value="sedang" selected>Sedang</option>
+          <option value="tinggi">Tinggi</option>
+          <option value="kritis">Kritis</option>
+        </select>
+      </label>
+      <label>Penanggung jawab
+        <input id="field-assignee" placeholder="Nama">
+      </label>
+      <label>Estimasi (poin)
+        <input id="field-estimate" type="number" min="0" step="0.5" placeholder="3">
+      </label>
+      <label>Tenggat
+        <input id="field-due" type="date">
+      </label>
+      <label>Tag (pisahkan koma)
+        <input id="field-tags" placeholder="backend, bug">
+      </label>
+    </div>
+    <label>Terblokir oleh (Ctrl/Cmd + klik untuk banyak)
+      <select id="field-blocked-by" multiple size="4"></select>
+    </label>
+    <p id="form-error" class="form-error" role="alert"></p>
+    <div class="dialog-actions">
+      <button id="btn-delete" class="btn danger-ghost" type="button" hidden>Hapus kartu</button>
+      <span class="spacer"></span>
+      <button class="btn ghost" type="button" id="btn-cancel">Batal</button>
+      <button class="btn primary" type="submit" id="btn-save">Simpan</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="js/core.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
