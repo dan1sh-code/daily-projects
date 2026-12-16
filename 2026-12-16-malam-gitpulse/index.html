@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GitPulse — Analyzer Profil GitHub</title>
+<meta name="description" content="Analisis profil GitHub publik: skor kesehatan repo, bahasa dominan, aktivitas, perbandingan dua akun, dan ekspor laporan. Tanpa API key.">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="pulse" aria-hidden="true"></span>
+    <div><h1>GitPulse</h1><p>Analyzer profil GitHub publik — tanpa API key, fallback offline</p></div>
+  </div>
+  <div class="top-actions">
+    <button id="btnSample" class="btn ghost" type="button">Data contoh</button>
+    <button id="btnExportJson" class="btn ghost" type="button" disabled>Ekspor JSON</button>
+    <button id="btnExportCsv" class="btn ghost" type="button" disabled>Ekspor CSV repo</button>
+    <label class="btn ghost file-btn">Impor snapshot<input id="fileImport" type="file" accept=".json,application/json" hidden></label>
+  </div>
+</header>
+
+<main>
+  <section class="card search-card" aria-label="Pencarian profil">
+    <form id="searchForm" class="search-grid">
+      <label>Username utama
+        <input id="inputUser" type="text" placeholder="mis. dan1sh-code atau https://github.com/dan1sh-code" autocomplete="off" spellcheck="false">
+      </label>
+      <label>Username pembanding <span class="hint">(opsional)</span>
+        <input id="inputCompare" type="text" placeholder="kosongkan jika tidak membandingkan" autocomplete="off" spellcheck="false">
+      </label>
+      <button id="btnAnalyze" class="btn primary" type="submit">Analisis</button>
+    </form>
+    <div id="history" class="history" aria-label="Riwayat pencarian"></div>
+    <p id="status" class="status" role="status" aria-live="polite">Masukkan username, atau klik “Data contoh” untuk mencoba tanpa internet.</p>
+  </section>
+
+  <section id="emptyState" class="card empty">
+    <h2>Belum ada profil dianalisis</h2>
+    <p>GitPulse mengambil data publik dari <code>api.github.com</code> (tanpa token), lalu menghitung skor kesehatan tiap repo, bahasa dominan berbobot ukuran repo, ritme aktivitas 12 bulan, repo basi, dan insight portofolio yang bisa ditindaklanjuti.</p>
+    <ul>
+      <li>⭐ Skor repo: bintang, fork, kesegaran push, deskripsi, topik, lisensi, homepage.</li>
+      <li>🧭 Insight otomatis: repo tanpa deskripsi/lisensi, dominasi fork, repo lama tak tersentuh.</li>
+      <li>⚖️ Mode banding dua akun + ekspor JSON/CSV dan impor snapshot untuk kerja offline.</li>
+    </ul>
+  </section>
+
+  <div id="results" hidden>
+    <section class="grid profile-grid">
+      <article class="card profile" id="profileCard"></article>
+      <article class="card score-card">
+        <h2>Skor profil</h2>
+        <div class="score-wrap"><canvas id="scoreChart" width="180" height="180" aria-label="Grafik skor profil"></canvas>
+          <div><p class="big-score" id="profileScore">–</p><p id="profileGrade" class="muted"></p></div>
+        </div>
+        <div id="scoreBreakdown"></div>
+      </article>
+      <article class="card">
+        <h2>Bahasa dominan</h2>
+        <div class="donut-wrap"><canvas id="langChart" width="200" height="200" aria-label="Grafik bahasa"></canvas>
+        <ul id="langLegend" class="legend"></ul></div>
+      </article>
+    </section>
+
+    <section class="grid two">
+      <article class="card">
+        <h2>Aktivitas push 12 bulan</h2>
+        <canvas id="activityChart" width="640" height="220" aria-label="Grafik aktivitas"></canvas>
+        <p class="muted small">Dihitung dari <code>pushed_at</code> tiap repo publik yang terambil (maks. 300 repo).</p>
+      </article>
+      <article class="card">
+        <h2>Insight portofolio</h2>
+        <ul id="insights" class="insights"></ul>
+        <h3>Repo teratas</h3>
+        <ol id="topRepos" class="top-repos"></ol>
+      </article>
+    </section>
+
+    <section class="card" id="compareCard" hidden>
+      <h2>Perbandingan dua akun</h2>
+      <div class="table-wrap"><table id="compareTable"></table></div>
+    </section>
+
+    <section class="card">
+      <div class="repo-head">
+        <h2>Repo <span id="repoCount" class="muted"></span></h2>
+        <div class="filters">
+          <input id="filterQuery" type="search" placeholder="Cari nama / deskripsi / topik…">
+          <select id="filterLang"><option value="">Semua bahasa</option></select>
+          <select id="filterSort">
+            <option value="score">Urut: skor</option>
+            <option value="stars">Urut: bintang</option>
+            <option value="pushed">Urut: push terakhir</option>
+            <option value="name">Urut: nama</option>
+            <option value="size">Urut: ukuran</option>
+          </select>
+          <label class="check"><input id="filterForks" type="checkbox" checked> tampilkan fork</label>
+          <label class="check"><input id="filterArchived" type="checkbox"> tampilkan arsip</label>
+        </div>
+      </div>
+      <div class="table-wrap"><table id="repoTable">
+        <thead><tr><th>Repo</th><th>Bahasa</th><th>⭐</th><th>Fork</th><th>Push terakhir</th><th>Skor</th><th>Catatan</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+      <p id="repoEmpty" class="muted" hidden>Tidak ada repo yang cocok dengan filter.</p>
+    </section>
+  </div>
+</main>
+<footer><p>GitPulse berjalan sepenuhnya di browser. Data live dari API publik GitHub (batas ±60 request/jam tanpa token); snapshot hasil ekspor bisa diimpor lagi kapan pun.</p></footer>
+<script src="js/core.js"></script>
+<script src="js/sample.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
