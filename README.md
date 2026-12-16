@@ -10,6 +10,7 @@ C++ programs, IoT simulations, and more.
 ## Projects
 
 <!-- newest first; one line per project: - [YYYY-MM-DD pagi/malam — Title](folder) — one-line description -->
+- [2026-12-16 pagi — AlurKu](2026-12-16-pagi-alurku) — Kanban drag-and-drop offline dengan batas WIP yang ditegakkan, dependensi antar kartu + deteksi siklus, skor prioritas backlog, analitik cycle/lead time, throughput 14 hari & ramalan penyelesaian, impor/ekspor JSON/CSV, 22 unit test
 - [2026-12-15 malam — Leksika](2026-12-15-malam-leksika) — Belajar kosakata Inggris dengan spaced repetition SM-2 offline: flashcard + batas kartu baru, dasbor ramalan review & streak, kuis pilihan ganda/ketik toleran typo, CRUD deck + impor/ekspor JSON/CSV, 21 unit test
 - [2026-12-15 pagi — SubnetLab](2026-12-15-pagi-subnetlab) — Visualizer subnet IPv4 & perencana VLSM offline: kalkulator CIDR + visualisasi bit, pecah subnet, alokasi VLSM CRUD + sisa ruang bebas, kuis subnetting 3 level, ekspor CSV, 28 unit test
 - [2026-12-14 malam — LogLens](2026-12-14-malam-loglens) — Analyzer log server Python offline: parser Apache/Nginx/JSON + .gz, deteksi brute-force/scanner/SQLi, skor risiko, laporan HTML/JSON/CSV, generator log contoh, 31 unit test
