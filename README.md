@@ -10,6 +10,7 @@ C++ programs, IoT simulations, and more.
 ## Projects
 
 <!-- newest first; one line per project: - [YYYY-MM-DD pagi/malam — Title](folder) — one-line description -->
+- [2026-12-17 pagi — DapurKu](2026-12-17-pagi-dapurku) — Perencana menu mingguan & daftar belanja cerdas offline: CRUD resep + cari/filter, susun menu otomatis sadar anggaran & variasi, agregasi bahan lintas resep dengan konversi satuan (g/kg, ml/l, sdm/sdt) dikurangi stok dapur, estimasi biaya/kalori/protein, analitik per hari, ekspor-impor JSON/CSV, 16 unit test
 - [2026-12-16 malam — GitPulse](2026-12-16-malam-gitpulse) — Analyzer profil GitHub publik tanpa API key: skor kesehatan repo & profil (grade A–E), bahasa dominan berbobot, aktivitas push 12 bulan, insight portofolio, banding dua akun, ekspor/impor snapshot JSON + CSV, fallback data contoh offline, 18 unit test
 - [2026-12-16 pagi — AlurKu](2026-12-16-pagi-alurku) — Kanban drag-and-drop offline dengan batas WIP yang ditegakkan, dependensi antar kartu + deteksi siklus, skor prioritas backlog, analitik cycle/lead time, throughput 14 hari & ramalan penyelesaian, impor/ekspor JSON/CSV, 22 unit test
 - [2026-12-15 malam — Leksika](2026-12-15-malam-leksika) — Belajar kosakata Inggris dengan spaced repetition SM-2 offline: flashcard + batas kartu baru, dasbor ramalan review & streak, kuis pilihan ganda/ketik toleran typo, CRUD deck + impor/ekspor JSON/CSV, 21 unit test
