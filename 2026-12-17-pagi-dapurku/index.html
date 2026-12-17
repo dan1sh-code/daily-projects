@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DapurKu — Perencana Menu & Daftar Belanja</title>
+<meta name="description" content="Rencanakan menu seminggu, daftar belanja teragregasi otomatis dengan konversi satuan, stok dapur, estimasi biaya dan nutrisi. Offline, tanpa API key.">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="logo">🍳</span><div><h1>DapurKu</h1><p>Menu seminggu → daftar belanja otomatis</p></div></div>
+  <div class="top-actions">
+    <button id="btn-export" class="btn ghost">Ekspor JSON</button>
+    <label class="btn ghost file-btn">Impor JSON<input id="file-import" type="file" accept=".json,application/json" hidden></label>
+    <button id="btn-reset" class="btn ghost danger">Reset contoh</button>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button class="tab active" data-tab="resep">📖 Resep</button>
+  <button class="tab" data-tab="rencana">🗓️ Rencana Mingguan</button>
+  <button class="tab" data-tab="belanja">🛒 Daftar Belanja <span id="badge-belanja" class="badge"></span></button>
+  <button class="tab" data-tab="analitik">📊 Analitik</button>
+</nav>
+
+<main>
+  <!-- RESEP -->
+  <section id="tab-resep" class="panel active">
+    <div class="toolbar">
+      <input id="search" type="search" placeholder="Cari resep, bahan, atau tag… (mis. ayam cepat)">
+      <select id="filter-tag"><option value="">Semua tag</option></select>
+      <select id="filter-time">
+        <option value="">Semua waktu</option><option value="15">≤ 15 menit</option>
+        <option value="30">≤ 30 menit</option><option value="60">≤ 60 menit</option>
+      </select>
+      <label class="check"><input type="checkbox" id="filter-fav"> Favorit saja</label>
+      <button id="btn-add-recipe" class="btn primary">+ Resep baru</button>
+    </div>
+    <div id="recipe-grid" class="grid"></div>
+    <p id="recipe-empty" class="empty" hidden>Tidak ada resep yang cocok. Coba longgarkan filter, atau tambah resep baru.</p>
+  </section>
+
+  <!-- RENCANA -->
+  <section id="tab-rencana" class="panel">
+    <div class="toolbar wrap">
+      <label>Anggaran seminggu (Rp) <input id="opt-budget" type="number" min="0" step="10000" value="350000"></label>
+      <label>Porsi per masakan <input id="opt-servings" type="number" min="1" max="20" value="2"></label>
+      <label>Maks. menit <input id="opt-minutes" type="number" min="5" step="5" value="60"></label>
+      <button id="btn-suggest" class="btn primary">✨ Susun otomatis</button>
+      <button id="btn-clear-plan" class="btn ghost">Kosongkan</button>
+    </div>
+    <p class="hint">Penyusun otomatis mengutamakan variasi tag, resep favorit, dan yang hemat — sambil menghormati anggaran. Kamu tetap bisa mengganti tiap hari manual.</p>
+    <div id="plan-grid" class="plan-grid"></div>
+    <div id="plan-summary" class="summary-cards"></div>
+  </section>
+
+  <!-- BELANJA -->
+  <section id="tab-belanja" class="panel">
+    <div class="two-col">
+      <div class="card">
+        <div class="card-head"><h2>Daftar belanja</h2>
+          <div><button id="btn-copy-list" class="btn ghost">Salin teks</button>
+          <button id="btn-csv" class="btn ghost">Unduh CSV</button>
+          <button id="btn-print" class="btn ghost">Cetak</button></div>
+        </div>
+        <p class="hint">Bahan dari semua menu digabung dan dikonversi satuannya (g↔kg, ml↔l, sdm/sdt→ml), lalu dikurangi stok dapur.</p>
+        <ul id="shopping-list" class="shopping"></ul>
+        <p id="shopping-empty" class="empty" hidden>Rencana masih kosong — susun menu dulu di tab Rencana Mingguan.</p>
+        <p class="total" id="shopping-total"></p>
+      </div>
+      <div class="card">
+        <h2>Stok dapur (pantry)</h2>
+        <p class="hint">Bahan yang sudah ada di rumah otomatis mengurangi daftar belanja.</p>
+        <form id="pantry-form" class="inline-form">
+          <input id="pantry-input" placeholder="mis. 500 g beras / 3 butir telur" required>
+          <button class="btn primary" type="submit">Tambah stok</button>
+        </form>
+        <ul id="pantry-list" class="pantry"></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ANALITIK -->
+  <section id="tab-analitik" class="panel">
+    <div id="analytics-cards" class="summary-cards"></div>
+    <div class="two-col">
+      <div class="card"><h2>Biaya per hari</h2><div id="chart-cost" class="bars"></div></div>
+      <div class="card"><h2>Kalori per hari</h2><div id="chart-kcal" class="bars"></div></div>
+    </div>
+    <div class="card"><h2>Komposisi tag menu</h2><div id="tag-breakdown"></div></div>
+  </section>
+</main>
+
+<!-- MODAL RESEP -->
+<div id="modal" class="modal" hidden>
+  <div class="modal-box">
+    <div class="card-head"><h2 id="modal-title">Resep baru</h2><button id="modal-close" class="btn ghost">✕</button></div>
+    <form id="recipe-form">
+      <input type="hidden" id="f-id">
+      <label>Nama resep <input id="f-name" required placeholder="mis. Ayam Kecap Mentega"></label>
+      <div class="form-row">
+        <label>Porsi <input id="f-servings" type="number" min="1" value="2" required></label>
+        <label>Waktu (menit) <input id="f-minutes" type="number" min="1" value="30" required></label>
+        <label>Tag (pisah koma) <input id="f-tags" placeholder="ayam, cepat"></label>
+      </div>
+      <label>Bahan — satu per baris, format: <code>200 g ayam fillet</code>
+        <textarea id="f-ingredients" rows="7" required placeholder="300 g ayam fillet&#10;2 butir telur&#10;2 sdm kecap manis"></textarea></label>
+      <label>Langkah — satu per baris <textarea id="f-steps" rows="4"></textarea></label>
+      <label class="check"><input type="checkbox" id="f-favorite"> Tandai favorit</label>
+      <p id="form-error" class="error"></p>
+      <div class="form-actions"><button type="button" id="btn-delete-recipe" class="btn ghost danger">Hapus resep</button>
+      <button type="submit" class="btn primary">Simpan resep</button></div>
+    </form>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+<footer>DapurKu — offline, data tersimpan di browser kamu (localStorage). Estimasi kalori & harga bersifat perkiraan.</footer>
+<script src="js/core.js"></script>
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
