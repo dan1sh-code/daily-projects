@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NilaiKu — Gradebook &amp; Simulator Target Nilai</title>
+<meta name="description" content="Kelola nilai per komponen, hitung IP/IPK berbobot SKS, dan simulasikan nilai yang dibutuhkan untuk mencapai target huruf. Offline, tanpa akun.">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">A+</div>
+      <div>
+        <h1>NilaiKu</h1>
+        <p>Gradebook &amp; simulator target nilai</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button id="btn-export-csv" class="btn ghost" type="button">Ekspor CSV</button>
+      <button id="btn-export-json" class="btn ghost" type="button">Backup JSON</button>
+      <label class="btn ghost file-btn">Impor
+        <input id="file-import" type="file" accept=".csv,.json" hidden>
+      </label>
+      <button id="btn-reset" class="btn ghost danger" type="button">Data contoh</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="stats" id="stats" aria-label="Ringkasan IPK"></section>
+
+  <section class="grid-2">
+    <article class="card">
+      <h2>Tren IP &amp; IPK per semester</h2>
+      <div id="chart-trend" class="chart-box"></div>
+      <p class="hint">IP hanya dihitung dari mata kuliah yang semua komponennya sudah dinilai.</p>
+    </article>
+    <article class="card">
+      <h2>Distribusi huruf</h2>
+      <div id="chart-dist" class="chart-box"></div>
+      <div id="insights" class="insights"></div>
+    </article>
+  </section>
+
+  <section class="card simulator">
+    <h2>🎯 Simulator target — “butuh berapa lagi?”</h2>
+    <div class="sim-controls">
+      <label>Mata kuliah
+        <select id="sim-course"></select>
+      </label>
+      <label>Target huruf
+        <select id="sim-target">
+          <option value="85">A (≥85)</option>
+          <option value="80">AB (≥80)</option>
+          <option value="75">B (≥75)</option>
+          <option value="70">BC (≥70)</option>
+          <option value="65">C (≥65)</option>
+        </select>
+      </label>
+      <label>Asumsi komponen kosong lain: <output id="sim-assumed-out">75</output>
+        <input id="sim-assumed" type="range" min="0" max="100" value="75">
+      </label>
+    </div>
+    <div id="sim-result" class="sim-result" aria-live="polite"></div>
+  </section>
+
+  <section class="card">
+    <div class="section-head">
+      <h2>Mata kuliah</h2>
+      <button id="btn-add" class="btn primary" type="button">+ Tambah mata kuliah</button>
+    </div>
+    <div class="filters">
+      <input id="f-query" type="search" placeholder="Cari nama / kode…" aria-label="Cari mata kuliah">
+      <select id="f-semester" aria-label="Filter semester"><option value="all">Semua semester</option></select>
+      <select id="f-status" aria-label="Filter status">
+        <option value="all">Semua status</option>
+        <option value="progress">Sedang berjalan</option>
+        <option value="complete">Selesai</option>
+      </select>
+      <select id="f-sort" aria-label="Urutkan">
+        <option value="semester">Urut: semester</option>
+        <option value="name">Urut: nama</option>
+        <option value="scoreDesc">Urut: nilai tertinggi</option>
+        <option value="scoreAsc">Urut: nilai terendah</option>
+        <option value="sksDesc">Urut: SKS terbesar</option>
+      </select>
+    </div>
+    <div id="course-list" class="course-list"></div>
+    <div id="empty-state" class="empty" hidden>
+      <p>📚 Belum ada mata kuliah yang cocok.</p>
+      <p class="hint">Tambahkan mata kuliah baru, impor CSV/JSON, atau muat data contoh.</p>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <p>Data tersimpan lokal di browser (localStorage) — tidak dikirim ke mana pun.
+    Skala huruf: A ≥85 · AB ≥80 · B ≥75 · BC ≥70 · C ≥65 · D ≥50 · E &lt;50.</p>
+  </footer>
+</main>
+
+<dialog id="course-dialog">
+  <form id="course-form" method="dialog" novalidate>
+    <h2 id="dialog-title">Tambah mata kuliah</h2>
+    <div class="form-grid">
+      <label>Nama mata kuliah *
+        <input id="in-name" required placeholder="cth. Sistem Basis Data">
+      </label>
+      <label>Kode
+        <input id="in-code" placeholder="cth. KOM202">
+      </label>
+      <label>SKS *
+        <input id="in-sks" type="number" min="1" max="6" value="3" required>
+      </label>
+      <label>Semester *
+        <input id="in-semester" type="number" min="1" max="14" value="1" required>
+      </label>
+    </div>
+
+    <div class="comp-head">
+      <h3>Komponen penilaian</h3>
+      <span id="weight-total" class="weight-total"></span>
+    </div>
+    <div class="comp-cols" aria-hidden="true"><span>Komponen</span><span>Bobot %</span><span>Nilai (kosong = belum)</span><span></span></div>
+    <div id="comp-rows"></div>
+    <button id="btn-add-comp" class="btn ghost small" type="button">+ Komponen</button>
+    <div class="preset-row">
+      <span class="hint">Preset:</span>
+      <button type="button" class="btn ghost small preset" data-preset="standar">Tugas/Kuis/UTS/UAS</button>
+      <button type="button" class="btn ghost small preset" data-preset="praktikum">Berpraktikum</button>
+      <button type="button" class="btn ghost small preset" data-preset="proyek">Berproyek</button>
+    </div>
+
+    <p id="form-error" class="form-error" role="alert" hidden></p>
+    <div class="dialog-actions">
+      <button id="btn-cancel" class="btn ghost" type="button">Batal</button>
+      <button id="btn-save" class="btn primary" type="submit">Simpan</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="js/core.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+{"description":"Gradebook & simulator target nilai — IP/IPK berbobot SKS, solver nilai yang dibutuhkan, tren semester, impor/ekspor CSV/JSON. Offline, tanpa dependensi.","license":"MIT","name":"nilaiku","private":true,"scripts":{"start":"python3 -m http.server 8000","test":"node --test tests/core.test.js"},"version":"1.0.0"}
