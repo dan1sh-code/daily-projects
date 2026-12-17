@@ -1,0 +1,41 @@
+mata_kuliah,kode,sks,semester,komponen,bobot,nilai
+Kalkulus I,MAT101,3,1,Tugas,20,88
+Kalkulus I,MAT101,3,1,Kuis,10,82
+Kalkulus I,MAT101,3,1,UTS,30,79
+Kalkulus I,MAT101,3,1,UAS,40,86
+Pemrograman Dasar,KOM101,3,1,Praktikum,30,95
+Pemrograman Dasar,KOM101,3,1,Tugas,20,90
+Pemrograman Dasar,KOM101,3,1,UTS,20,88
+Pemrograman Dasar,KOM101,3,1,UAS,30,92
+Bahasa Inggris,ING101,2,1,Tugas,30,85
+Bahasa Inggris,ING101,2,1,Presentasi,20,88
+Bahasa Inggris,ING101,2,1,UTS,20,80
+Bahasa Inggris,ING101,2,1,UAS,30,84
+Struktur Data,KOM201,3,2,Praktikum,25,90
+Struktur Data,KOM201,3,2,Tugas,15,85
+Struktur Data,KOM201,3,2,UTS,25,76
+Struktur Data,KOM201,3,2,UAS,35,81
+Sistem Basis Data,KOM202,3,2,Praktikum,30,93
+Sistem Basis Data,KOM202,3,2,Proyek,20,89
+Sistem Basis Data,KOM202,3,2,UTS,20,84
+Sistem Basis Data,KOM202,3,2,UAS,30,87
+Statistika,MAT201,3,2,Tugas,20,78
+Statistika,MAT201,3,2,Kuis,10,72
+Statistika,MAT201,3,2,UTS,30,68
+Statistika,MAT201,3,2,UAS,40,74
+Sistem Operasi,KOM301,3,3,Tugas,15,86
+Sistem Operasi,KOM301,3,3,Praktikum,25,91
+Sistem Operasi,KOM301,3,3,UTS,25,82
+Sistem Operasi,KOM301,3,3,UAS,35,
+Jaringan Komputer,KOM302,3,3,Tugas,15,80
+Jaringan Komputer,KOM302,3,3,Praktikum,25,88
+Jaringan Komputer,KOM302,3,3,UTS,25,74
+Jaringan Komputer,KOM302,3,3,UAS,35,
+Kecerdasan Buatan,KOM303,3,3,Tugas,20,92
+Kecerdasan Buatan,KOM303,3,3,Proyek,30,
+Kecerdasan Buatan,KOM303,3,3,UTS,20,85
+Kecerdasan Buatan,KOM303,3,3,UAS,30,
+Keamanan Siber,KOM304,2,3,Tugas,20,89
+Keamanan Siber,KOM304,2,3,Lab,30,94
+Keamanan Siber,KOM304,2,3,UTS,20,83
+Keamanan Siber,KOM304,2,3,UAS,30,
