@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StokKu — Manajemen Inventaris UMKM</title>
+<meta name="description" content="Kelola stok toko dengan FIFO, klasifikasi ABC, peringatan stok menipis, dan rekomendasi pesan ulang. Offline, tanpa akun.">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="logo" aria-hidden="true">▦</span>
+    <div>
+      <h1>StokKu</h1>
+      <p>Manajemen inventaris UMKM — FIFO, ABC, rekomendasi reorder</p>
+    </div>
+  </div>
+  <div class="topbar-actions">
+    <button id="btn-export-csv" class="btn ghost" type="button">Ekspor CSV</button>
+    <button id="btn-export-json" class="btn ghost" type="button">Ekspor JSON</button>
+    <label class="btn ghost file-btn">Impor CSV/JSON
+      <input id="file-import" type="file" accept=".csv,.json" hidden>
+    </label>
+    <button id="btn-reset" class="btn ghost danger" type="button">Data contoh</button>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="stats" id="stats" aria-label="Ringkasan inventaris"></section>
+
+  <section class="grid-main">
+    <div class="col">
+      <article class="card">
+        <div class="card-head">
+          <h2>Produk</h2>
+          <button id="btn-add-product" class="btn primary" type="button">+ Produk</button>
+        </div>
+        <div class="filters">
+          <input id="f-search" type="search" placeholder="Cari nama / SKU / kategori…" aria-label="Cari produk">
+          <select id="f-category" aria-label="Filter kategori"><option value="">Semua kategori</option></select>
+          <select id="f-status" aria-label="Filter status stok">
+            <option value="">Semua status</option>
+            <option value="aman">Aman</option>
+            <option value="menipis">Menipis</option>
+            <option value="habis">Habis</option>
+          </select>
+          <select id="f-sort" aria-label="Urutkan">
+            <option value="name">Urut: nama</option>
+            <option value="stockAsc">Urut: stok terendah</option>
+            <option value="valueDesc">Urut: nilai terbesar</option>
+            <option value="marginAsc">Urut: margin tertipis</option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table class="table" id="product-table">
+            <thead><tr>
+              <th>Produk</th><th>Kelas</th><th>Stok</th><th>Status</th>
+              <th>Biaya rata²</th><th>Harga jual</th><th>Margin</th><th>Nilai stok</th><th>Aksi</th>
+            </tr></thead>
+            <tbody id="product-rows"></tbody>
+          </table>
+          <p id="product-empty" class="empty" hidden>Belum ada produk yang cocok. Tambah produk atau longgarkan filter.</p>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-head"><h2>Riwayat transaksi</h2><span class="hint" id="tx-count"></span></div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Tanggal</th><th>Produk</th><th>Jenis</th><th>Jumlah</th><th>HPP</th><th>Catatan</th></tr></thead>
+            <tbody id="tx-rows"></tbody>
+          </table>
+          <p id="tx-empty" class="empty" hidden>Belum ada transaksi. Catat barang masuk/keluar dari tombol di baris produk.</p>
+        </div>
+      </article>
+    </div>
+
+    <aside class="col side">
+      <article class="card">
+        <div class="card-head"><h2>Perlu perhatian</h2></div>
+        <ul id="insights" class="insights"></ul>
+      </article>
+
+      <article class="card">
+        <div class="card-head"><h2>Nilai stok per kategori</h2></div>
+        <canvas id="chart-category" width="640" height="360" aria-label="Grafik nilai stok per kategori"></canvas>
+        <p id="chart-empty" class="empty" hidden>Belum ada nilai stok untuk digrafikkan.</p>
+      </article>
+
+      <article class="card">
+        <div class="card-head"><h2>Rekomendasi pesan ulang</h2></div>
+        <div class="table-wrap">
+          <table class="table compact">
+            <thead><tr><th>Produk</th><th>Cukup</th><th>Saran pesan</th><th>EOQ</th><th>Est. biaya</th></tr></thead>
+            <tbody id="reorder-rows"></tbody>
+          </table>
+          <p id="reorder-empty" class="empty" hidden>Tidak ada produk yang perlu dipesan ulang.</p>
+        </div>
+        <p class="hint">Saran = kebutuhan lead time + buffer 7 hari + titik pesan − stok kini. EOQ memakai biaya pesan Rp50.000 &amp; biaya simpan 20%/tahun.</p>
+      </article>
+    </aside>
+  </section>
+</main>
+
+<dialog id="product-dialog">
+  <form id="product-form" method="dialog">
+    <h3 id="product-form-title">Tambah produk</h3>
+    <input type="hidden" id="pf-id">
+    <label>SKU <input id="pf-sku" required placeholder="mis. BRS-5KG"></label>
+    <label>Nama produk <input id="pf-name" required placeholder="mis. Beras Premium 5kg"></label>
+    <div class="form-row">
+      <label>Kategori <input id="pf-category" placeholder="Sembako"></label>
+      <label>Satuan <input id="pf-unit" placeholder="pcs"></label>
+    </div>
+    <div class="form-row">
+      <label>Harga jual (Rp) <input id="pf-sell" type="number" min="0" step="any" value="0"></label>
+      <label>Titik pesan ulang <input id="pf-reorder" type="number" min="0" step="any" value="5"></label>
+    </div>
+    <div class="form-row">
+      <label>Lead time (hari) <input id="pf-lead" type="number" min="0" step="1" value="3"></label>
+      <label id="pf-stock-wrap">Stok awal <input id="pf-stock" type="number" min="0" step="any" value="0"></label>
+    </div>
+    <label id="pf-cost-wrap">Biaya beli awal /unit (Rp) <input id="pf-cost" type="number" min="0" step="any" value="0"></label>
+    <p class="form-error" id="pf-error" hidden></p>
+    <div class="form-actions">
+      <button type="button" class="btn ghost" data-close>Batal</button>
+      <button type="submit" class="btn primary">Simpan</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="tx-dialog">
+  <form id="tx-form" method="dialog">
+    <h3 id="tx-form-title">Transaksi stok</h3>
+    <input type="hidden" id="tf-product-id">
+    <p class="hint" id="tf-product-info"></p>
+    <label>Jenis
+      <select id="tf-type">
+        <option value="in">Barang masuk (pembelian)</option>
+        <option value="out">Barang keluar (penjualan/pemakaian)</option>
+        <option value="adjust">Opname — set stok hasil hitung fisik</option>
+      </select>
+    </label>
+    <div class="form-row">
+      <label id="tf-qty-label">Jumlah <input id="tf-qty" type="number" min="0" step="any" required></label>
+      <label id="tf-cost-wrap">Biaya beli /unit (Rp) <input id="tf-cost" type="number" min="0" step="any" value="0"></label>
+    </div>
+    <label>Tanggal <input id="tf-date" type="date" required></label>
+    <label>Catatan <input id="tf-note" placeholder="mis. Kulakan dari distributor"></label>
+    <p class="form-error" id="tf-error" hidden></p>
+    <div class="form-actions">
+      <button type="button" class="btn ghost" data-close>Batal</button>
+      <button type="submit" class="btn primary">Catat transaksi</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<footer class="footer">
+  <p>StokKu berjalan 100% offline di browser — data tersimpan di localStorage perangkat ini. Ekspor CSV/JSON untuk cadangan.</p>
+</footer>
+
+<script src="js/core.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
