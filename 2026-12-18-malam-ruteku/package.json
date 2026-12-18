@@ -1,0 +1,7 @@
+{
+  "name": "ruteku",
+  "version": "1.0.0",
+  "description": "Optimizer rute kurir offline: nearest-neighbor + 2-opt + or-opt, jadwal tiba, estimasi BBM",
+  "private": true,
+  "scripts": { "test": "node --test tests/core.test.js" }
+}

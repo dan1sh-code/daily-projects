@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RuteKu — Optimizer Rute Kurir & Pengiriman</title>
+<meta name="description" content="Susun urutan antar paket paling pendek: nearest-neighbor + 2-opt, jadwal tiba per titik, estimasi BBM, offline.">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div>
+    <h1>🛵 RuteKu</h1>
+    <p>Urutan antar paling pendek dari depot — hemat jarak, bensin, dan waktu.</p>
+  </div>
+  <div class="actions">
+    <button id="btn-sample" type="button">Data contoh</button>
+    <button id="btn-export-json" type="button">Ekspor JSON</button>
+    <button id="btn-export-csv" type="button">Ekspor CSV</button>
+    <label class="file-btn">Impor<input id="file-import" type="file" accept=".json,.csv" hidden></label>
+    <button id="btn-theme" type="button" aria-label="Ganti tema">🌙</button>
+  </div>
+</header>
+
+<main>
+  <section class="cards" id="stat-cards" aria-live="polite"></section>
+
+  <section class="panel">
+    <h2>Peta rute</h2>
+    <canvas id="map" width="960" height="440"></canvas>
+    <p class="hint">Garis oranye = rute optimal. Angka = urutan kunjungan, ★ = depot.
+      Jarak garis lurus (haversine) — untuk jalan sebenarnya cek aplikasi peta.</p>
+    <div id="compare"></div>
+  </section>
+
+  <div class="grid">
+    <section class="panel">
+      <h2>Pengaturan perjalanan</h2>
+      <form id="settings-form">
+        <label>Nama depot <input name="depotName" required maxlength="80"></label>
+        <div class="row">
+          <label>Latitude depot <input name="depotLat" type="number" step="any" min="-90" max="90" required></label>
+          <label>Longitude depot <input name="depotLng" type="number" step="any" min="-180" max="180" required></label>
+        </div>
+        <div class="row">
+          <label>Jam berangkat <input name="startTime" type="time" value="08:00"></label>
+          <label>Kecepatan rata-rata (km/jam) <input name="speedKmh" type="number" min="5" max="120" value="30"></label>
+        </div>
+        <div class="row">
+          <label>Konsumsi (km/liter) <input name="kmPerLiter" type="number" min="1" max="200" value="35"></label>
+          <label>Harga BBM (Rp/liter) <input name="fuelPrice" type="number" min="0" step="500" value="10000"></label>
+        </div>
+        <label class="check"><input name="returnToDepot" type="checkbox" checked> Kembali ke depot di akhir rute</label>
+        <button type="submit" class="primary">Terapkan & hitung ulang</button>
+      </form>
+
+      <h2 id="form-title">Tambah titik antar</h2>
+      <form id="stop-form">
+        <input type="hidden" name="id">
+        <label>Nama penerima/toko <input name="name" required maxlength="80" placeholder="mis. Toko Berkah Kedaton"></label>
+        <div class="row">
+          <label>Latitude <input name="lat" type="number" step="any" min="-90" max="90" required placeholder="-5.3820"></label>
+          <label>Longitude <input name="lng" type="number" step="any" min="-180" max="180" required placeholder="105.2580"></label>
+        </div>
+        <div class="row">
+          <label>Prioritas
+            <select name="priority"><option value="1">1 — mendesak</option>
+            <option value="2" selected>2 — normal</option><option value="3">3 — santai</option></select></label>
+          <label>Layanan di titik (menit) <input name="serviceMin" type="number" min="0" max="480" value="10"></label>
+        </div>
+        <div class="row">
+          <label>Jendela mulai <input name="windowStart" type="time"></label>
+          <label>Jendela selesai <input name="windowEnd" type="time"></label>
+        </div>
+        <label>Catatan <input name="notes" maxlength="200" placeholder="mis. titip di kasir"></label>
+        <p class="error" id="form-error" role="alert"></p>
+        <div class="row">
+          <button type="submit" class="primary" id="btn-save">Tambah titik</button>
+          <button type="button" id="btn-cancel" hidden>Batal edit</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel">
+      <h2>Urutan rute optimal</h2>
+      <ol id="route-list" class="route"></ol>
+      <p id="route-empty" class="empty" hidden>Belum ada titik aktif. Tambah titik atau muat data contoh.</p>
+
+      <h2>Semua titik</h2>
+      <div class="row">
+        <input id="search" type="search" placeholder="Cari nama / catatan…" aria-label="Cari titik">
+        <select id="filter" aria-label="Filter titik">
+          <option value="semua">Semua</option><option value="belum">Belum diantar</option>
+          <option value="selesai">Sudah diantar</option><option value="prioritas">Prioritas 1</option>
+        </select>
+      </div>
+      <ul id="stop-list" class="stops"></ul>
+    </section>
+  </div>
+</main>
+<footer>RuteKu berjalan 100% offline di browser — data tersimpan di localStorage perangkat ini.</footer>
+<script src="js/core.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
