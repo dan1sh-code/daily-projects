@@ -1,0 +1,7 @@
+sku,name,category,unit,sellPrice,reorderPoint,leadTimeDays,stock,avgCost
+BRS-5KG,Beras Premium 5kg,Sembako,sak,68000,10,2,45,59500
+MIN-2L,Minyak Goreng 2L,Sembako,botol,42000,12,2,48,37000
+GLA-1KG,Gula Pasir 1kg,Sembako,kg,17500,15,3,40,14800
+KPI-200,Kopi Bubuk 200g,Minuman,pack,24000,8,4,16,18500
+MIE-IND,Mie Instan Goreng,Makanan,pcs,3500,60,2,200,2875
+SAB-CUCI,Sabun Cuci Piring 800ml,Rumah Tangga,botol,14500,8,5,14,11200
