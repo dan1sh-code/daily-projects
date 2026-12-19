@@ -1,0 +1,1 @@
+{"description":"Playground SQL mini di browser dengan parser dan mesin SQL sendiri (JOIN, GROUP BY, agregat, DML), database contoh kampus, impor CSV, dan tantangan berpenilaian otomatis.","license":"MIT","name":"querylab","private":true,"scripts":{"test":"node --test tests/*.test.js"},"version":"1.0.0"}

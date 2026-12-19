@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QueryLab — Playground SQL Mini di Browser</title>
+<meta name="description" content="Belajar dan bereksperimen SQL langsung di browser: parser dan mesin SQL sendiri (JOIN, GROUP BY, agregat, INSERT/UPDATE/DELETE), database contoh kampus, impor CSV, tantangan berpenilaian otomatis. 100% offline, tanpa server.">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo" aria-hidden="true">SQL</div>
+    <div>
+      <h1>QueryLab</h1>
+      <p>Playground SQL mini — parser &amp; mesinnya ditulis sendiri, jalan 100% di browser.</p>
+    </div>
+  </div>
+  <div class="top-actions">
+    <label class="btn btn-ghost" for="import-csv">⬆ Impor CSV jadi tabel</label>
+    <input type="file" id="import-csv" accept=".csv,text/csv" hidden>
+    <button class="btn btn-ghost" id="export-db" type="button">⬇ Ekspor database (JSON)</button>
+    <button class="btn btn-ghost btn-danger" id="reset-db" type="button">↺ Reset data contoh</button>
+  </div>
+</header>
+
+<main class="layout">
+  <aside class="col col-left">
+    <section class="card">
+      <h2>🗄 Skema database</h2>
+      <p class="hint">Klik tabel untuk pratinjau isinya. Klik nama kolom untuk menyisipkannya ke editor.</p>
+      <div id="schema"></div>
+    </section>
+
+    <section class="card">
+      <h2>📚 Contoh query</h2>
+      <div id="examples"></div>
+    </section>
+
+    <section class="card" id="challenges-card" hidden>
+      <h2>🏆 Tantangan</h2>
+      <p class="hint">Tulis query jawabanmu di editor, lalu periksa. Penilaian membandingkan hasil query-mu dengan jawaban referensi pada data contoh bersih — alias dan urutan baris bebas.</p>
+      <div id="challenges"></div>
+    </section>
+  </aside>
+
+  <section class="col col-main">
+    <section class="card editor-card">
+      <div class="editor-head">
+        <h2>⌨ Editor SQL</h2>
+        <div class="editor-actions">
+          <button class="btn btn-ghost" id="save-query" type="button">💾 Simpan query</button>
+          <button class="btn btn-ghost" id="clear-editor" type="button">Bersihkan</button>
+          <button class="btn btn-primary" id="run" type="button">▶ Jalankan <kbd>Ctrl+Enter</kbd></button>
+        </div>
+      </div>
+      <div class="editor-wrap">
+        <pre id="line-numbers" aria-hidden="true">1</pre>
+        <textarea id="editor" spellcheck="false" autocomplete="off" autocapitalize="off"
+          aria-label="Editor SQL"
+          placeholder="SELECT * FROM mahasiswa WHERE ipk > 3.5 ORDER BY ipk DESC;"></textarea>
+      </div>
+      <p class="hint syntax-hint">
+        Didukung: <code>SELECT [DISTINCT]</code> · <code>JOIN / LEFT JOIN</code> · <code>WHERE</code>
+        (<code>AND OR NOT LIKE IN BETWEEN IS NULL</code>) · <code>GROUP BY / HAVING</code> ·
+        agregat <code>COUNT SUM AVG MIN MAX</code> · fungsi <code>UPPER LOWER LENGTH ABS ROUND COALESCE</code> ·
+        <code>ORDER BY / LIMIT / OFFSET</code> · <code>INSERT / UPDATE / DELETE / CREATE TABLE / DROP TABLE</code>.
+      </p>
+      <div id="status" class="status" role="status" aria-live="polite"></div>
+    </section>
+
+    <section class="card results-card">
+      <div class="results-head">
+        <h2>📋 Hasil</h2>
+        <div class="results-actions">
+          <span id="result-meta" class="hint"></span>
+          <button class="btn btn-ghost" id="export-csv" type="button" disabled>⬇ CSV</button>
+          <button class="btn btn-ghost" id="export-json" type="button" disabled>⬇ JSON</button>
+        </div>
+      </div>
+      <div id="chart" hidden></div>
+      <div id="results" class="results">
+        <p class="empty">Belum ada hasil. Pilih contoh query di kiri atau tulis query-mu, lalu tekan <b>Jalankan</b>.</p>
+      </div>
+      <details id="plan-box" hidden>
+        <summary>🔍 Rencana eksekusi (urutan tahap yang dijalankan mesin)</summary>
+        <ol id="plan"></ol>
+      </details>
+    </section>
+  </section>
+
+  <aside class="col col-right">
+    <section class="card">
+      <h2>💾 Query tersimpan</h2>
+      <div id="saved"><p class="empty">Belum ada. Tulis query lalu tekan “Simpan query”.</p></div>
+    </section>
+    <section class="card">
+      <h2>🕘 Riwayat</h2>
+      <div id="history"><p class="empty">Query yang kamu jalankan akan muncul di sini.</p></div>
+      <button class="btn btn-ghost btn-small" id="clear-history" type="button">Hapus riwayat</button>
+    </section>
+    <section class="card">
+      <h2>💡 Tips</h2>
+      <ul class="tips">
+        <li>Perbandingan dengan <code>NULL</code> tidak pernah benar — pakai <code>IS NULL</code>.</li>
+        <li><code>COUNT(kolom)</code> mengabaikan NULL, <code>COUNT(*)</code> menghitung semua baris.</li>
+        <li>Agregat tidak boleh di <code>WHERE</code> — saring hasil grup dengan <code>HAVING</code>.</li>
+        <li>Kolom yang ada di dua tabel harus ditulis <code>alias.kolom</code>.</li>
+        <li>Semua perubahan tersimpan di browser ini (localStorage).</li>
+      </ul>
+    </section>
+  </aside>
+</main>
+
+<footer>
+  <p>QueryLab — project harian 2026-12-19 (malam). Tanpa server, tanpa API key, tanpa dependensi.
+  Mesin SQL: tokenizer → parser recursive-descent → eksekutor (lihat <code>js/sql.js</code> &amp; <code>js/engine.js</code>).</p>
+</footer>
+
+<script src="js/sql.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/data.js"></script>
+<script src="js/util.js"></script>
+<script src="js/app.js"></script>
+<script src="js/chart.js"></script>
+<script src="js/challenges.js"></script>
+</body>
+</html>
