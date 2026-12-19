@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JadwalKu — Penyusun Jadwal Kuliah Anti-Bentrok</title>
+<meta name="description" content="Susun jadwal kuliah tanpa bentrok: solver backtracking mencari kombinasi kelas terbaik sesuai preferensimu. Offline, tanpa akun.">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo" aria-hidden="true">🗓️</div>
+    <div>
+      <h1>JadwalKu</h1>
+      <p>Penyusun jadwal kuliah anti-bentrok</p>
+    </div>
+  </div>
+  <div class="topbar-actions">
+    <button id="btn-sample" class="btn ghost" type="button">Muat data contoh</button>
+    <button id="btn-import" class="btn ghost" type="button">Impor</button>
+    <button id="btn-export" class="btn ghost" type="button">Ekspor</button>
+    <input id="file-import" type="file" accept=".json,.csv" hidden>
+  </div>
+</header>
+
+<main class="layout">
+  <!-- Kolom kiri: daftar mata kuliah + solver -->
+  <section class="panel" aria-labelledby="h-courses">
+    <div class="panel-head">
+      <h2 id="h-courses">Mata Kuliah</h2>
+      <button id="btn-add" class="btn primary" type="button">+ Tambah</button>
+    </div>
+    <div class="toolbar">
+      <input id="search" type="search" placeholder="Cari kode / nama / dosen…" aria-label="Cari mata kuliah">
+      <select id="filter-priority" aria-label="Filter prioritas">
+        <option value="">Semua</option>
+        <option value="wajib">Wajib</option>
+        <option value="pilihan">Pilihan</option>
+      </select>
+    </div>
+    <p id="course-summary" class="muted"></p>
+    <div id="course-list" class="course-list"></div>
+
+    <hr>
+    <h2>Preferensi Solver</h2>
+    <label class="field">
+      <span>Batas SKS semester: <strong id="maxsks-val">24</strong></span>
+      <input id="pref-maxsks" type="range" min="12" max="24" step="1" value="24">
+    </label>
+    <label class="check"><input id="pref-compact" type="checkbox" checked>
+      Jeda antar kelas sekecil mungkin</label>
+    <label class="check"><input id="pref-fewdays" type="checkbox" checked>
+      Hari kuliah sesedikit mungkin</label>
+    <label class="check"><input id="pref-morning" type="checkbox">
+      Utamakan selesai lebih awal (kelas pagi)</label>
+    <div class="field">
+      <span>Hari yang ingin dikosongkan</span>
+      <div id="pref-avoid" class="day-chips"></div>
+    </div>
+    <button id="btn-solve" class="btn primary big" type="button">🔍 Cari Jadwal Terbaik</button>
+    <p id="solve-status" class="muted" role="status"></p>
+    <div id="solutions" class="solutions"></div>
+  </section>
+
+  <!-- Kolom kanan: grid mingguan -->
+  <section class="panel wide" aria-labelledby="h-grid">
+    <div class="panel-head">
+      <h2 id="h-grid">Jadwal Mingguan</h2>
+      <div class="grid-actions">
+        <button id="btn-export-schedule" class="btn ghost" type="button">Unduh CSV jadwal</button>
+        <button id="btn-print" class="btn ghost" type="button">Cetak</button>
+      </div>
+    </div>
+    <div id="stats" class="stats"></div>
+    <div id="grid-wrap" class="grid-wrap"></div>
+    <div id="day-load" class="day-load"></div>
+    <p class="muted small">Tips: klik salah satu solusi di panel kiri untuk melihatnya di grid.
+      Mata kuliah <em>pilihan</em> boleh dilewati solver bila bentrok atau SKS penuh;
+      mata kuliah <em>wajib</em> selalu harus terambil.</p>
+  </section>
+</main>
+
+<!-- Modal tambah/edit mata kuliah -->
+<div id="modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="modal-title">
+  <div class="modal-card">
+    <div class="panel-head">
+      <h2 id="modal-title">Tambah Mata Kuliah</h2>
+      <button id="modal-close" class="btn ghost" type="button" aria-label="Tutup">✕</button>
+    </div>
+    <form id="course-form">
+      <div class="form-grid">
+        <label class="field"><span>Kode *</span>
+          <input name="code" required placeholder="IF3201"></label>
+        <label class="field grow"><span>Nama mata kuliah *</span>
+          <input name="name" required placeholder="Sistem Basis Data"></label>
+        <label class="field"><span>SKS *</span>
+          <input name="sks" type="number" min="1" max="6" value="3" required></label>
+        <label class="field"><span>Prioritas</span>
+          <select name="priority">
+            <option value="wajib">Wajib</option>
+            <option value="pilihan">Pilihan</option>
+          </select></label>
+      </div>
+      <h3>Pilihan Kelas</h3>
+      <div id="section-editor"></div>
+      <button id="btn-add-section" class="btn ghost" type="button">+ Tambah pilihan kelas</button>
+      <p id="form-error" class="error" role="alert"></p>
+      <div class="modal-actions">
+        <button class="btn ghost" type="button" id="modal-cancel">Batal</button>
+        <button class="btn primary" type="submit">Simpan</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden role="status"></div>
+
+<footer class="footer">
+  JadwalKu berjalan 100% offline di browser — data tersimpan di localStorage perangkatmu.
+</footer>
+
+<script src="js/core.js"></script>
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

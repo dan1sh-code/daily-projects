@@ -1,0 +1,1 @@
+{"description":"Penyusun jadwal kuliah anti-bentrok dengan solver backtracking dan skor preferensi","license":"MIT","name":"jadwalku","private":true,"scripts":{"start":"npx --yes serve . -l 4173","test":"node --test tests/*.test.js"},"version":"1.0.0"}
