@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KompresKu — Lab Kompresi Huffman, RLE &amp; LZ77 Interaktif</title>
+  <meta name="description" content="Laboratorium kompresi interaktif: bangun pohon Huffman langkah demi langkah, bandingkan Huffman vs RLE vs LZ77, hitung entropi, overhead tabel, dan titik impas.">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">K</span>
+        <div>
+          <h1>KompresKu</h1>
+          <p>Lab Kompresi Huffman, RLE &amp; LZ77 Interaktif</p>
+        </div>
+      </div>
+      <div class="header-badges">
+        <span class="badge badge-amber">Tanpa API key</span>
+        <span class="badge">100% offline</span>
+        <span class="badge">Aman emoji</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap layout">
+    <!-- Panel masukan -->
+    <section class="card panel-input" aria-labelledby="judul-input">
+      <div class="card-head">
+        <h2 id="judul-input">1 · Teks Masukan</h2>
+        <span id="char-counter" class="muted small">0 / 20.000 simbol</span>
+      </div>
+      <label class="sr-only" for="input-text">Teks yang akan dikompres</label>
+      <textarea id="input-text" rows="7" spellcheck="false"
+        placeholder="Ketik atau tempel teks di sini, lalu lihat pohon Huffman-nya terbentuk…"></textarea>
+      <p id="input-error" class="alert alert-error" role="alert" hidden></p>
+      <p id="input-warning" class="alert alert-warn" hidden></p>
+
+      <h3 class="subhead">Contoh siap pakai</h3>
+      <div id="preset-list" class="preset-list"></div>
+
+      <div class="row wrap-row">
+        <button id="btn-analyze" class="btn btn-primary" type="button">Analisis</button>
+        <button id="btn-clear" class="btn" type="button">Bersihkan</button>
+        <label class="btn btn-file">
+          Impor .txt / .json
+          <input id="file-import" type="file" accept=".txt,.json,text/plain,application/json" hidden>
+        </label>
+      </div>
+    </section>
+
+    <!-- Statistik -->
+    <section class="card" aria-labelledby="judul-stat">
+      <div class="card-head">
+        <h2 id="judul-stat">2 · Statistik Huffman</h2>
+        <span id="roundtrip-badge" class="badge badge-ok">Roundtrip ✓</span>
+      </div>
+      <div id="stats-grid" class="stats-grid"></div>
+      <div class="bitstream-box">
+        <div class="row space-between">
+          <h3 class="subhead">Bitstream Huffman</h3>
+          <button id="btn-copy-bits" class="btn btn-small" type="button">Salin bitstream</button>
+        </div>
+        <code id="bitstream" class="bitstream">—</code>
+        <p id="decode-check" class="muted small"></p>
+      </div>
+    </section>
+
+    <!-- Insight -->
+    <section class="card" aria-labelledby="judul-insight">
+      <div class="card-head"><h2 id="judul-insight">Insight Otomatis</h2></div>
+      <ul id="insight-list" class="insight-list"></ul>
+    </section>
+
+    <!-- Pohon -->
+    <section class="card panel-wide" aria-labelledby="judul-pohon">
+      <div class="card-head">
+        <h2 id="judul-pohon">3 · Pohon Huffman</h2>
+        <span class="muted small">Kiri = 0 · Kanan = 1</span>
+      </div>
+      <div class="anim-controls">
+        <button id="btn-anim-play" class="btn btn-primary" type="button">▶ Putar animasi penggabungan</button>
+        <button id="btn-anim-prev" class="btn" type="button">← Langkah</button>
+        <button id="btn-anim-next" class="btn" type="button">Langkah →</button>
+        <input id="anim-slider" type="range" min="0" max="0" value="0" step="1"
+               aria-label="Langkah penggabungan pohon">
+        <span id="anim-step-label" class="muted small">Langkah 0 dari 0</span>
+      </div>
+      <p id="anim-description" class="anim-desc">Tekan putar untuk melihat dua node terkecil digabung berulang kali sampai tersisa satu pohon.</p>
+      <div id="tree-container" class="tree-container"></div>
+    </section>
+
+    <!-- Tabel kode -->
+    <section class="card" aria-labelledby="judul-tabel">
+      <div class="card-head">
+        <h2 id="judul-tabel">4 · Tabel Frekuensi &amp; Kode</h2>
+        <button id="btn-export-csv" class="btn btn-small" type="button">Ekspor CSV</button>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Simbol</th><th>Jumlah</th><th>Probabilitas</th>
+              <th>Kode Huffman</th><th>Panjang</th><th>Kontribusi</th>
+            </tr>
+          </thead>
+          <tbody id="code-table-body"></tbody>
+        </table>
+      </div>
+      <p id="code-table-empty" class="empty-state" hidden>Belum ada simbol. Masukkan teks untuk melihat tabel kodenya.</p>
+    </section>
+
+    <!-- Perbandingan -->
+    <section class="card panel-wide" aria-labelledby="judul-banding">
+      <div class="card-head">
+        <h2 id="judul-banding">5 · Perbandingan Algoritma</h2>
+        <span id="winner-badge" class="badge badge-amber">Pemenang: —</span>
+      </div>
+      <div id="comparison-chart" class="chart-container"></div>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Algoritma</th><th>Payload</th><th>Total (termasuk overhead)</th>
+              <th>Rasio</th><th>Penghematan</th><th>Catatan</th>
+            </tr>
+          </thead>
+          <tbody id="comparison-body"></tbody>
+        </table>
+      </div>
+      <div class="two-col">
+        <div>
+          <h3 class="subhead">Run RLE</h3>
+          <p id="rle-summary" class="muted small"></p>
+          <code id="rle-runs" class="mono-box">—</code>
+        </div>
+        <div>
+          <h3 class="subhead">Token LZ77</h3>
+          <p id="lz77-summary" class="muted small"></p>
+          <code id="lz77-tokens" class="mono-box">—</code>
+        </div>
+      </div>
+    </section>
+
+    <!-- Riwayat -->
+    <section class="card panel-wide" aria-labelledby="judul-riwayat">
+      <div class="card-head">
+        <h2 id="judul-riwayat">6 · Riwayat Eksperimen</h2>
+        <span class="muted small">Tersimpan di localStorage peramban ini</span>
+      </div>
+      <div class="row wrap-row">
+        <input id="experiment-name" type="text" placeholder="Nama eksperimen (opsional)"
+               aria-label="Nama eksperimen">
+        <button id="btn-save-experiment" class="btn btn-primary" type="button">Simpan eksperimen ini</button>
+        <button id="btn-export-json" class="btn" type="button">Ekspor JSON</button>
+        <input id="history-search" type="search" placeholder="Cari riwayat…"
+               aria-label="Cari riwayat eksperimen">
+      </div>
+      <div id="history-list" class="history-list"></div>
+      <p id="history-empty" class="empty-state">Belum ada eksperimen tersimpan. Analisis sebuah teks lalu tekan “Simpan eksperimen ini”.</p>
+    </section>
+
+    <section class="card panel-wide learn" aria-labelledby="judul-belajar">
+      <div class="card-head"><h2 id="judul-belajar">Cara Membaca Lab Ini</h2></div>
+      <div class="learn-grid">
+        <article>
+          <h3>Huffman</h3>
+          <p>Simbol yang sering muncul diberi kode bit pendek, yang jarang diberi kode panjang. Kode bersifat <em>prefix-free</em>: tidak ada kode yang menjadi awalan kode lain, jadi bitstream bisa di-decode tanpa pemisah.</p>
+        </article>
+        <article>
+          <h3>Entropi</h3>
+          <p>Batas bawah teoritis rata-rata bit per simbol. Huffman selalu berada di antara entropi dan entropi + 1. Makin dekat rata-rata kode ke entropi, makin efisien.</p>
+        </article>
+        <article>
+          <h3>RLE</h3>
+          <p>Deretan simbol sama disimpan sekali beserta jumlahnya. Hebat untuk run panjang, boros untuk teks yang berganti-ganti setiap simbol.</p>
+        </article>
+        <article>
+          <h3>LZ77</h3>
+          <p>Pola yang pernah muncul dirujuk balik dengan offset dan panjang, ditambah satu karakter baru. Fondasi ZIP, gzip, dan PNG.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>KompresKu — dibangun dengan JavaScript vanilla, tanpa CDN dan tanpa API key. Model biaya: teks asli 8 bit/simbol; overhead tabel Huffman dihitung terpisah agar perbandingannya jujur.</p>
+    </div>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
