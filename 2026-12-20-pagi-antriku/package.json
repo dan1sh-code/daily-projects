@@ -1,0 +1,9 @@
+{
+  "name": "antriku",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AntriKu — Simulator Antrian & Perencana Kapasitas Layanan (offline, tanpa API key)",
+  "scripts": {
+    "test": "node --test tests/core.test.js"
+  }
+}
