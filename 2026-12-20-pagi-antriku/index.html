@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AntriKu — Simulator Antrian &amp; Perencana Kapasitas Layanan</title>
+  <meta name="description" content="Simulasikan antrian kasir, loket, klinik, atau bengkel dan temukan jumlah petugas yang pas: pelanggan tidak menunggu terlalu lama, gaji tidak boros.">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div>
+        <h1>AntriKu</h1>
+        <p class="tagline">Simulator Antrian &amp; Perencana Kapasitas Layanan</p>
+      </div>
+      <p class="header-note">
+        Berapa petugas yang sebenarnya dibutuhkan? AntriKu mensimulasikan antrian
+        layananmu dan merekomendasikan jumlah petugas terkecil yang membuat
+        pelanggan tidak menunggu terlalu lama — tanpa boros gaji.
+      </p>
+    </div>
+  </header>
+
+  <main class="container layout">
+    <!-- Kolom kiri: daftar skenario + form -->
+    <section class="column" aria-label="Skenario">
+      <div class="card">
+        <div class="card-head">
+          <h2>Skenario Tersimpan</h2>
+          <button type="button" id="btn-new" class="btn btn-small">+ Skenario Baru</button>
+        </div>
+        <label class="field">
+          <span class="field-label">Cari skenario</span>
+          <input type="search" id="search-input" placeholder="mis. kasir, klinik, loket…" autocomplete="off">
+        </label>
+        <ul id="scenario-list" class="scenario-list"></ul>
+        <p id="scenario-empty" class="empty-state" hidden>
+          Tidak ada skenario yang cocok. Coba kata kunci lain, buat skenario baru,
+          atau reset ke contoh.
+        </p>
+        <div class="toolbar">
+          <button type="button" id="btn-export-json" class="btn btn-ghost btn-small">Ekspor JSON</button>
+          <button type="button" id="btn-export-csv" class="btn btn-ghost btn-small">Ekspor CSV</button>
+          <label class="btn btn-ghost btn-small file-label">
+            Impor JSON/CSV
+            <input type="file" id="import-file" accept=".json,.csv,application/json,text/csv" hidden>
+          </label>
+          <button type="button" id="btn-reset" class="btn btn-ghost btn-small">Reset ke Contoh</button>
+        </div>
+        <p id="storage-note" class="hint">Skenario tersimpan otomatis di browser ini (localStorage).</p>
+      </div>
+
+      <form class="card" id="scenario-form" novalidate>
+        <div class="card-head">
+          <h2 id="form-title">Edit Skenario</h2>
+        </div>
+
+        <label class="field">
+          <span class="field-label">Nama skenario</span>
+          <input type="text" id="f-name" required maxlength="80" placeholder="mis. Kasir Minimarket Jam Sibuk">
+        </label>
+
+        <div class="field-grid">
+          <label class="field">
+            <span class="field-label">Kedatangan (pelanggan/jam)</span>
+            <input type="number" id="f-lambda" min="0" step="any" required>
+          </label>
+          <label class="field">
+            <span class="field-label">Rata-rata layanan (menit)</span>
+            <input type="number" id="f-service" min="0" step="any" required>
+          </label>
+          <label class="field">
+            <span class="field-label">Jumlah petugas</span>
+            <input type="number" id="f-servers" min="1" max="50" step="1" required>
+          </label>
+          <label class="field">
+            <span class="field-label">Durasi simulasi (jam)</span>
+            <input type="number" id="f-duration" min="0.25" max="24" step="any" required>
+          </label>
+          <label class="field">
+            <span class="field-label">Distribusi waktu layanan</span>
+            <select id="f-dist">
+              <option value="exponential">Eksponensial (acak klasik)</option>
+              <option value="lognormal">Lognormal (sesekali sangat lama)</option>
+              <option value="constant">Konstan (selalu sama)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span class="field-label">Variasi layanan (CV 0–3)</span>
+            <input type="number" id="f-cv" min="0" max="3" step="any">
+            <span class="hint">Hanya untuk lognormal. 1 = seperti eksponensial.</span>
+          </label>
+          <label class="field">
+            <span class="field-label">Kesabaran pelanggan (menit)</span>
+            <input type="number" id="f-patience" min="0" step="any">
+            <span class="hint">0 = sabar tak terbatas. Lebih dari ini, pelanggan pergi.</span>
+          </label>
+          <label class="field">
+            <span class="field-label">Target tunggu p95 (menit)</span>
+            <input type="number" id="f-target" min="0" step="any">
+            <span class="hint">95% pelanggan menunggu di bawah angka ini.</span>
+          </label>
+          <label class="field">
+            <span class="field-label">Biaya per petugas per jam (Rp)</span>
+            <input type="number" id="f-cost" min="0" step="any">
+          </label>
+          <label class="field">
+            <span class="field-label">Seed simulasi</span>
+            <input type="number" id="f-seed" min="0" step="1">
+            <span class="hint">Seed sama = hasil simulasi sama persis.</span>
+          </label>
+        </div>
+
+        <label class="field">
+          <span class="field-label">Catatan</span>
+          <textarea id="f-note" rows="2" maxlength="300" placeholder="Konteks skenario ini…"></textarea>
+        </label>
+
+        <div id="form-errors" class="error-box" role="alert" hidden></div>
+
+        <div class="toolbar">
+          <button type="submit" id="btn-save" class="btn btn-primary">Simpan Skenario</button>
+          <button type="button" id="btn-duplicate" class="btn btn-ghost">Duplikat</button>
+          <button type="button" id="btn-delete" class="btn btn-danger-ghost">Hapus</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Kolom kanan: hasil -->
+    <section class="column" aria-label="Hasil simulasi">
+      <div class="card">
+        <div class="card-head">
+          <h2>Hasil Simulasi</h2>
+          <button type="button" id="btn-run" class="btn btn-primary">Jalankan Simulasi</button>
+        </div>
+        <p class="hint" id="run-context">
+          Simulasi discrete-event dibandingkan dengan model analitik M/M/c (Erlang C).
+          Ubah parameter di form lalu jalankan lagi — tidak perlu menyimpan dulu.
+        </p>
+
+        <div class="summary-grid" id="summary-grid">
+          <div class="summary-card">
+            <span class="summary-label">Tunggu rata-rata</span>
+            <span class="summary-value" id="sum-wait-mean">-</span>
+          </div>
+          <div class="summary-card">
+            <span class="summary-label">Tunggu p95</span>
+            <span class="summary-value" id="sum-wait-p95">-</span>
+          </div>
+          <div class="summary-card">
+            <span class="summary-label">Utilisasi petugas</span>
+            <span class="summary-value" id="sum-util">-</span>
+          </div>
+          <div class="summary-card">
+            <span class="summary-label">Pelanggan pergi</span>
+            <span class="summary-value" id="sum-abandon">-</span>
+          </div>
+          <div class="summary-card">
+            <span class="summary-label">Selesai dilayani</span>
+            <span class="summary-value" id="sum-served">-</span>
+          </div>
+          <div class="summary-card">
+            <span class="summary-label">Antrian terpanjang</span>
+            <span class="summary-value" id="sum-max-queue">-</span>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table" id="compare-table">
+            <thead>
+              <tr>
+                <th scope="col">Metrik</th>
+                <th scope="col">Simulasi</th>
+                <th scope="col">Analitik M/M/c</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td colspan="3" class="muted">Jalankan simulasi untuk melihat perbandingan.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>Insight</h3>
+        <ul id="insight-list" class="insight-list">
+          <li class="insight insight-info">Belum ada insight. Jalankan simulasi terlebih dahulu.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>Rekomendasi Jumlah Petugas</h2>
+        <p id="recommendation-text" class="recommendation">
+          Jalankan simulasi untuk mendapatkan rekomendasi berdasarkan target p95
+          dan batas utilisasi 85%.
+        </p>
+        <canvas id="chart-sweep" class="chart" height="260" aria-label="Grafik p95 waktu tunggu per jumlah petugas"></canvas>
+        <div class="table-wrap">
+          <table class="data-table" id="sweep-table">
+            <thead>
+              <tr>
+                <th scope="col">Petugas</th>
+                <th scope="col">Utilisasi</th>
+                <th scope="col">Prob. menunggu</th>
+                <th scope="col">Tunggu rata-rata</th>
+                <th scope="col">p95 tunggu</th>
+                <th scope="col">Biaya/jam</th>
+                <th scope="col">Target</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td colspan="7" class="muted">Belum ada data sweep.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Distribusi Waktu Tunggu</h2>
+        <canvas id="chart-histogram" class="chart" height="240" aria-label="Histogram waktu tunggu pelanggan"></canvas>
+        <h2 class="chart-title">Panjang Antrian Sepanjang Waktu</h2>
+        <canvas id="chart-series" class="chart" height="240" aria-label="Grafik panjang antrian sepanjang waktu"></canvas>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Bandingkan Semua Skenario</h2>
+          <button type="button" id="btn-compare-all" class="btn btn-ghost btn-small">Bandingkan</button>
+        </div>
+        <p class="hint">
+          Peringkat berdasarkan biaya total per jam = biaya petugas + nilai waktu
+          pelanggan yang menunggu (Rp50.000 per pelanggan-jam) + penalti pelanggan
+          yang pergi (Rp100.000 per pelanggan). Semakin kecil semakin baik.
+        </p>
+        <div class="table-wrap">
+          <table class="data-table" id="ranking-table">
+            <thead>
+              <tr>
+                <th scope="col">#</th>
+                <th scope="col">Skenario</th>
+                <th scope="col">Petugas</th>
+                <th scope="col">p95 tunggu</th>
+                <th scope="col">Utilisasi</th>
+                <th scope="col">Biaya petugas/jam</th>
+                <th scope="col">Biaya total/jam</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td colspan="7" class="muted">Klik “Bandingkan” untuk menjalankan semua skenario tersimpan.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>
+        AntriKu berjalan sepenuhnya offline di browser: tanpa server, tanpa API key,
+        tanpa data yang dikirim ke mana pun. Model: simulasi discrete-event +
+        analitik M/M/c (Erlang C). Angka adalah estimasi perencanaan, bukan janji —
+        uji dengan data kedatangan aslimu sebelum mengubah jadwal petugas.
+      </p>
+    </div>
+  </footer>
+
+  <script src="js/core.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
