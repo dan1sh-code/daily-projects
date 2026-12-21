@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TanamKu — Perencana Kebun & Petak Tanam</title>
+<meta name="description" content="Rencanakan petak tanam: layout jarak tanam, kebutuhan air dan pupuk, jadwal panen, dan tugas perawatan otomatis. Offline, tanpa akun.">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="logo" aria-hidden="true">🌱</span>
+    <div>
+      <h1>TanamKu</h1>
+      <p>Perencana kebun &amp; petak tanam — layout, air, pupuk, panen.</p>
+    </div>
+  </div>
+  <div class="env" role="group" aria-label="Kondisi lingkungan hari ini">
+    <label>Suhu hari ini (°C)
+      <input id="envTemp" type="number" min="-5" max="45" step="0.5" value="28">
+    </label>
+    <label>Hujan hari ini (mm)
+      <input id="envRain" type="number" min="0" max="200" step="0.5" value="0">
+    </label>
+  </div>
+</header>
+
+<main>
+  <section class="stats" id="stats" aria-label="Ringkasan kebun"></section>
+
+  <section class="toolbar" aria-label="Pencarian dan aksi">
+    <input id="search" type="search" placeholder="Cari petak / tanaman / catatan…" aria-label="Cari petak">
+    <select id="filterCrop" aria-label="Filter tanaman"></select>
+    <select id="filterStatus" aria-label="Filter status">
+      <option value="">Semua status</option>
+      <option value="belum-tanam">Belum tanam</option>
+      <option value="tumbuh">Sedang tumbuh</option>
+      <option value="siap-panen">Siap panen</option>
+      <option value="lewat-panen">Lewat panen</option>
+    </select>
+    <select id="sortBy" aria-label="Urutkan">
+      <option value="panen">Panen terdekat</option>
+      <option value="nama">Nama A–Z</option>
+      <option value="luas">Luas terbesar</option>
+      <option value="air">Air terbanyak</option>
+    </select>
+    <span class="spacer"></span>
+    <button id="btnAdd" class="primary">+ Petak baru</button>
+    <button id="btnExportJson">Ekspor JSON</button>
+    <button id="btnExportCsv">Ekspor CSV</button>
+    <label class="file-btn">Impor JSON<input id="importFile" type="file" accept=".json,application/json" hidden></label>
+    <button id="btnSample">Data contoh</button>
+  </section>
+
+  <p id="notice" class="notice" hidden></p>
+
+  <div class="layout">
+    <section aria-label="Daftar petak">
+      <div id="plotGrid" class="grid"></div>
+      <div id="emptyState" class="empty" hidden>
+        <p class="empty-icon" aria-hidden="true">🪴</p>
+        <h2>Belum ada petak yang cocok</h2>
+        <p>Tambah petak pertama, ubah filter, atau muat data contoh untuk melihat cara kerjanya.</p>
+      </div>
+    </section>
+
+    <aside aria-label="Panel samping">
+      <section class="panel">
+        <h2>📅 Tugas perawatan <span class="muted">(14 hari ke depan)</span></h2>
+        <ul id="taskList" class="tasks"></ul>
+        <p id="taskEmpty" class="muted" hidden>Tidak ada tugas dalam 14 hari ke depan. 🎉</p>
+      </section>
+
+      <section class="panel">
+        <h2>💧 Kebutuhan air per petak <span class="muted">(L/hari)</span></h2>
+        <div id="waterChart" class="bars"></div>
+      </section>
+
+      <section class="panel">
+        <h2>🗓️ Linimasa panen</h2>
+        <div id="timeline" class="timeline"></div>
+      </section>
+
+      <section class="panel">
+        <h2>🧺 Rekap per tanaman</h2>
+        <div id="cropRecap"></div>
+      </section>
+    </aside>
+  </div>
+
+  <footer>
+    <p>Angka jarak tanam, umur panen, dan kebutuhan air adalah nilai acuan umum untuk perencanaan —
+    sesuaikan dengan varietas dan kondisi lahanmu. Data tersimpan lokal di browser (localStorage), tanpa akun dan tanpa server.</p>
+  </footer>
+</main>
+
+<dialog id="plotDialog">
+  <form id="plotForm" method="dialog" novalidate>
+    <h2 id="dialogTitle">Petak baru</h2>
+    <div class="form-grid">
+      <label>Nama petak *
+        <input name="name" required maxlength="60" placeholder="mis. Bedeng belakang rumah">
+      </label>
+      <label>Tanaman *
+        <select name="cropId" id="formCrop"></select>
+      </label>
+      <label>Jenis tanah *
+        <select name="soilId" id="formSoil"></select>
+      </label>
+      <label>Tanggal tanam *
+        <input name="plantingDate" type="date" required>
+      </label>
+      <label>Panjang petak (m) *
+        <input name="lengthM" type="number" min="0.1" max="200" step="0.1" required>
+      </label>
+      <label>Lebar petak (m) *
+        <input name="widthM" type="number" min="0.1" max="200" step="0.1" required>
+      </label>
+      <label>Sinar matahari (jam/hari)
+        <input name="sunHours" type="number" min="0" max="14" step="0.5" value="6">
+      </label>
+      <label>Catatan
+        <input name="notes" maxlength="120" placeholder="opsional">
+      </label>
+    </div>
+    <div id="formPreview" class="preview" aria-live="polite"></div>
+    <p id="formError" class="error" hidden></p>
+    <div class="dialog-actions">
+      <button type="button" id="btnCancel">Batal</button>
+      <button type="submit" class="primary">Simpan petak</button>
+    </div>
+  </form>
+</dialog>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

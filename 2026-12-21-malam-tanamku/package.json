@@ -1,0 +1,1 @@
+{"description":"Perencana kebun & petak tanam offline: layout jarak tanam, kebutuhan air/pupuk, jadwal panen, tugas perawatan otomatis.","name":"tanamku","private":true,"scripts":{"start":"npx --yes serve . -l 4173","test":"node --test tests/core.test.js"},"type":"module","version":"1.0.0"}
