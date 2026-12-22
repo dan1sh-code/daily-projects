@@ -1,0 +1,1 @@
+{"description":"EnergiKu — audit listrik rumah, profil beban 24 jam, skenario hemat, dan perencana anggaran tagihan. Offline, tanpa dependensi.","name":"energiku","private":true,"scripts":{"start":"python3 -m http.server 8000","test":"node --test tests/core.test.js"},"version":"1.0.0"}

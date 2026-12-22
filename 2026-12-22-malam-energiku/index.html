@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EnergiKu — Audit Listrik Rumah &amp; Perencana Hemat</title>
+<meta name="description" content="Hitung kWh dan tagihan listrik per peralatan, cek beban puncak vs kapasitas MCB, simulasikan skenario hemat dan rencanakan anggaran bulanan. Offline, tanpa API key.">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo" aria-hidden="true">⚡</div>
+    <div>
+      <h1>EnergiKu</h1>
+      <p>Audit listrik rumah &amp; perencana hemat — offline, data tersimpan di browser kamu.</p>
+    </div>
+  </div>
+  <div class="top-actions">
+    <button id="btnSample" class="btn ghost" type="button">Data contoh</button>
+    <button id="btnExportJson" class="btn ghost" type="button">Ekspor JSON</button>
+    <button id="btnExportCsv" class="btn ghost" type="button">Ekspor CSV</button>
+    <label class="btn ghost file-btn">Impor JSON
+      <input id="fileImport" type="file" accept="application/json,.json" hidden>
+    </label>
+    <button id="btnAdd" class="btn primary" type="button">+ Peralatan</button>
+  </div>
+</header>
+
+<main>
+  <section class="stats" id="stats" aria-label="Ringkasan tagihan"></section>
+
+  <section class="grid two">
+    <article class="card">
+      <div class="card-head">
+        <h2>Pengaturan tarif &amp; daya</h2>
+        <span class="hint">Tarif bisa diubah — sesuaikan dengan tagihanmu.</span>
+      </div>
+      <form id="settingsForm" class="form-grid">
+        <label>Golongan daya
+          <select id="setPlan"></select>
+        </label>
+        <label>Tarif (Rp/kWh)
+          <input id="setRate" type="number" min="0" step="0.01" required>
+        </label>
+        <label>PPJ (%)
+          <input id="setPpj" type="number" min="0" max="30" step="0.1" required>
+        </label>
+        <label>Biaya admin / bulan (Rp)
+          <input id="setAdmin" type="number" min="0" step="100" required>
+        </label>
+        <label>Hari per bulan
+          <input id="setDays" type="number" min="28" max="31" step="1" required>
+        </label>
+        <label>Anggaran tagihan / bulan (Rp)
+          <input id="setBudget" type="number" min="0" step="1000" required>
+        </label>
+        <button class="btn primary span2" type="submit">Simpan pengaturan</button>
+      </form>
+      <div id="budgetBox" class="budget-box"></div>
+    </article>
+
+    <article class="card">
+      <div class="card-head">
+        <h2>Beban per kategori</h2>
+        <span class="hint" id="categoryHint"></span>
+      </div>
+      <div id="categoryBars" class="bars"></div>
+      <h3 class="subhead">Insight otomatis</h3>
+      <ul id="insights" class="insights"></ul>
+    </article>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Profil beban 24 jam</h2>
+      <span class="hint" id="peakHint"></span>
+    </div>
+    <canvas id="profileChart" height="240" aria-label="Grafik beban listrik per jam"></canvas>
+    <p class="note">Garis putus-putus = perkiraan daya pakai maksimum dari kapasitas VA terpasang (faktor daya 0,9).
+      Profil dihitung dari jam mulai + durasi pakai tiap peralatan pada hari pemakaian; beban standby mengisi jam di luar pemakaian aktif.</p>
+  </section>
+
+  <section class="card">
+    <div class="card-head wrap">
+      <h2>Peralatan rumah</h2>
+      <div class="toolbar">
+        <input id="search" type="search" placeholder="Cari peralatan…" aria-label="Cari peralatan">
+        <select id="filterCategory" aria-label="Filter kategori"></select>
+        <select id="sortBy" aria-label="Urutkan">
+          <option value="cost-desc">Biaya terbesar</option>
+          <option value="cost-asc">Biaya terkecil</option>
+          <option value="name-asc">Nama A–Z</option>
+          <option value="watt-desc">Watt terbesar</option>
+          <option value="kwh-desc">kWh terbesar</option>
+        </select>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Peralatan</th><th>Kategori</th><th class="num">Daya</th><th class="num">Pemakaian</th>
+            <th class="num">kWh/bln</th><th class="num">Biaya/bln</th><th class="num">Porsi</th><th></th>
+          </tr>
+        </thead>
+        <tbody id="applianceRows"></tbody>
+      </table>
+      <div id="emptyState" class="empty" hidden>
+        <p><strong>Belum ada peralatan.</strong></p>
+        <p>Tambahkan peralatan pertamamu, atau muat data contoh rumah tangga untuk melihat cara kerjanya.</p>
+        <button id="btnSample2" class="btn primary" type="button">Muat data contoh</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="grid two">
+    <article class="card">
+      <div class="card-head">
+        <h2>Skenario hemat</h2>
+        <span class="hint">“Kalau diganti / dikurangi, hemat berapa?”</span>
+      </div>
+      <form id="scenarioForm" class="form-grid">
+        <label class="span2">Peralatan
+          <select id="scAppliance"></select>
+        </label>
+        <label>Watt baru
+          <input id="scWatt" type="number" min="0" step="1">
+        </label>
+        <label>Jam pakai baru / hari
+          <input id="scHours" type="number" min="0" max="24" step="0.25">
+        </label>
+        <label class="check span2">
+          <input id="scKillStandby" type="checkbox"> Matikan standby (cabut / saklar strip)
+        </label>
+        <label class="span2">Biaya ganti / investasi (Rp, opsional)
+          <input id="scInvestment" type="number" min="0" step="1000" value="0">
+        </label>
+        <button class="btn primary span2" type="submit">Hitung skenario</button>
+      </form>
+      <div id="scenarioResult" class="result-box">Pilih peralatan lalu hitung untuk melihat penghematan dan masa balik modal.</div>
+    </article>
+
+    <article class="card">
+      <div class="card-head">
+        <h2>Rencana capai anggaran</h2>
+        <span class="hint">Langkah penghematan terbesar dulu (greedy).</span>
+      </div>
+      <div id="budgetPlan" class="result-box"></div>
+    </article>
+  </section>
+
+  <footer class="foot">
+    <p>EnergiKu adalah alat estimasi: tagihan sebenarnya dipengaruhi tarif resmi yang berlaku, PPJ daerah,
+      pemakaian riil (kompresor AC/kulkas tidak menyala terus), dan pembulatan token. Faktor emisi CO₂ memakai
+      perkiraan 0,85 kg/kWh. Semua data hanya tersimpan di <code>localStorage</code> browser ini.</p>
+  </footer>
+</main>
+
+<dialog id="applianceDialog">
+  <form id="applianceForm" method="dialog">
+    <h2 id="dialogTitle">Tambah peralatan</h2>
+    <input type="hidden" id="fId">
+    <div class="form-grid">
+      <label class="span2">Nama peralatan
+        <input id="fName" required maxlength="60" placeholder="mis. AC kamar 1 PK">
+      </label>
+      <label>Kategori
+        <select id="fCategory"></select>
+      </label>
+      <label>Jumlah unit
+        <input id="fQty" type="number" min="1" max="99" step="1" value="1" required>
+      </label>
+      <label>Daya aktif (Watt)
+        <input id="fWatt" type="number" min="0" step="1" required>
+      </label>
+      <label>Daya standby (Watt)
+        <input id="fStandby" type="number" min="0" step="0.1" value="0" required>
+      </label>
+      <label>Jam pakai / hari
+        <input id="fHours" type="number" min="0" max="24" step="0.25" required>
+      </label>
+      <label>Hari pakai / minggu
+        <input id="fDaysPerWeek" type="number" min="0" max="7" step="1" value="7" required>
+      </label>
+      <label>Mulai dipakai (jam)
+        <input id="fStartHour" type="number" min="0" max="23" step="1" value="19" required>
+      </label>
+      <label>Prioritas
+        <select id="fPriority">
+          <option value="penting">Penting</option>
+          <option value="normal" selected>Normal</option>
+          <option value="fleksibel">Fleksibel (bisa dikurangi)</option>
+        </select>
+      </label>
+    </div>
+    <p id="formPreview" class="preview"></p>
+    <p id="formError" class="error" role="alert"></p>
+    <div class="dialog-actions">
+      <button type="button" class="btn ghost" id="btnCancel">Batal</button>
+      <button type="submit" class="btn primary">Simpan</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="js/core.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
