@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LatihKu — Jurnal Latihan Beban & Analitik Progres</title>
+<meta name="description" content="Catat sesi latihan beban, pantau estimasi 1RM, personal record, keseimbangan otot, dan saran progressive overload. Offline, tanpa akun.">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo" aria-hidden="true">🏋️</div>
+    <div>
+      <h1>LatihKu</h1>
+      <p>Jurnal latihan beban &amp; analitik progres — offline, data tersimpan di browser kamu.</p>
+    </div>
+  </div>
+  <div class="top-actions">
+    <button id="btn-sample" class="btn ghost" type="button">Muat data contoh</button>
+    <button id="btn-export-json" class="btn ghost" type="button">Ekspor JSON</button>
+    <button id="btn-export-csv" class="btn ghost" type="button">Ekspor CSV</button>
+    <label class="btn ghost file-label">Impor JSON
+      <input id="input-import" type="file" accept="application/json,.json" hidden>
+    </label>
+    <button id="btn-new" class="btn primary" type="button">+ Catat sesi</button>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="stats" id="stats" aria-label="Ringkasan"></section>
+
+  <section class="grid-2">
+    <article class="card">
+      <div class="card-head">
+        <h2>Volume mingguan</h2>
+        <span class="muted">8 minggu terakhir (kg diangkat)</span>
+      </div>
+      <canvas id="chart-weekly" height="220" aria-label="Grafik volume mingguan"></canvas>
+      <p class="muted small" id="weekly-note"></p>
+    </article>
+
+    <article class="card">
+      <div class="card-head">
+        <h2>Konsistensi 12 minggu</h2>
+        <span class="muted" id="streak-note"></span>
+      </div>
+      <div id="heatmap" class="heatmap" aria-label="Peta konsistensi latihan"></div>
+      <div class="heatmap-legend"><span>Sedikit</span><i class="hm-0"></i><i class="hm-1"></i><i class="hm-2"></i><i class="hm-3"></i><i class="hm-4"></i><span>Banyak</span></div>
+    </article>
+  </section>
+
+  <section class="grid-2">
+    <article class="card">
+      <div class="card-head">
+        <h2>Tren estimasi 1RM</h2>
+        <select id="trend-exercise" aria-label="Pilih latihan untuk tren"></select>
+      </div>
+      <canvas id="chart-trend" height="220" aria-label="Grafik tren estimasi 1RM"></canvas>
+      <p class="muted small" id="trend-note"></p>
+    </article>
+
+    <article class="card">
+      <div class="card-head">
+        <h2>Keseimbangan otot</h2>
+        <span class="muted">28 hari terakhir · patokan ≥10 set/minggu</span>
+      </div>
+      <div id="muscle-balance"></div>
+      <p class="muted small" id="muscle-note"></p>
+    </article>
+  </section>
+
+  <section class="grid-2">
+    <article class="card">
+      <div class="card-head"><h2>Personal record</h2><span class="muted">beban &amp; e1RM terbaik per latihan</span></div>
+      <div class="table-wrap"><table id="pr-table">
+        <thead><tr><th>Latihan</th><th>Otot</th><th>Beban maks</th><th>e1RM maks</th><th>Volume sesi maks</th><th>Total set</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+      <p class="empty" id="pr-empty" hidden>Belum ada data. Catat sesi pertamamu atau muat data contoh.</p>
+    </article>
+
+    <article class="card">
+      <div class="card-head"><h2>Saran sesi berikutnya</h2><span class="muted">double progression 8–12 repetisi</span></div>
+      <div id="suggestions"></div>
+      <hr>
+      <h3>Kalkulator plat barbell</h3>
+      <div class="plate-form">
+        <label>Target (kg)<input id="plate-target" type="number" min="0" step="0.5" value="100"></label>
+        <label>Bar (kg)<input id="plate-bar" type="number" min="0" step="0.5" value="20"></label>
+        <button id="btn-plate" class="btn" type="button">Hitung</button>
+      </div>
+      <div id="plate-result" class="plate-result"></div>
+    </article>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Riwayat sesi</h2>
+      <div class="filters">
+        <input id="filter-search" type="search" placeholder="Cari judul / latihan…">
+        <select id="filter-muscle" aria-label="Filter otot">
+          <option value="">Semua otot</option>
+        </select>
+        <select id="filter-sort" aria-label="Urutan">
+          <option value="date-desc">Terbaru dulu</option>
+          <option value="date-asc">Terlama dulu</option>
+          <option value="volume-desc">Volume terbesar</option>
+        </select>
+      </div>
+    </div>
+    <div id="session-list"></div>
+    <p class="empty" id="session-empty" hidden>Tidak ada sesi yang cocok. Coba longgarkan filter, atau catat sesi baru.</p>
+  </section>
+</main>
+
+<dialog id="session-dialog">
+  <form id="session-form" method="dialog">
+    <h2 id="dialog-title">Catat sesi</h2>
+    <div class="form-grid">
+      <label>Tanggal<input name="date" type="date" required></label>
+      <label>Judul<input name="title" type="text" placeholder="mis. Push day" required></label>
+      <label>Durasi (menit)<input name="durationMin" type="number" min="0" step="1" placeholder="60"></label>
+    </div>
+    <label>Catatan<input name="notes" type="text" placeholder="opsional — mis. tidur kurang, gym ramai"></label>
+    <h3>Set latihan</h3>
+    <div class="set-head"><span>Latihan</span><span>Beban (kg)</span><span>Repetisi</span><span>RPE</span><span></span></div>
+    <div id="set-rows"></div>
+    <button id="btn-add-set" class="btn ghost" type="button">+ Tambah set</button>
+    <p class="form-preview" id="form-preview"></p>
+    <p class="form-error" id="form-error" role="alert"></p>
+    <div class="dialog-actions">
+      <button class="btn ghost" id="btn-cancel" type="button">Batal</button>
+      <button class="btn primary" type="submit">Simpan sesi</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<footer>
+  <p>LatihKu berjalan 100% offline. Estimasi 1RM memakai rata-rata formula Epley &amp; Brzycki — jadikan panduan, bukan patokan mutlak, dan utamakan teknik serta keamanan.</p>
+</footer>
+
+<script src="js/core.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
