@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TidurKu — Analitik Tidur, Utang Tidur &amp; Perencana Siklus</title>
+<meta name="description" content="Catat tidur, hitung utang tidur, keteraturan, social jetlag, kronotipe, dan rencanakan jam tidur berbasis siklus 90 menit. Offline, data di browsermu.">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="moon">🌙</span>
+    <div><h1>TidurKu</h1><p>Analitik tidur · utang tidur · perencana siklus</p></div>
+  </div>
+  <div class="top-actions">
+    <label class="age">Usia <input id="ageInput" type="number" min="1" max="110" value="21"> th
+      <span id="needLabel" class="need"></span></label>
+    <button id="btnSample" class="btn ghost">Data contoh</button>
+    <button id="btnExportJson" class="btn ghost">Ekspor JSON</button>
+    <button id="btnExportCsv" class="btn ghost">Ekspor CSV</button>
+    <label class="btn ghost file">Impor<input id="fileImport" type="file" accept=".json,.csv" hidden></label>
+  </div>
+</header>
+
+<main>
+  <section id="emptyState" class="empty hidden">
+    <h2>Belum ada catatan tidur</h2>
+    <p>Catat malam pertamamu lewat formulir di bawah, atau muat data contoh 28 hari
+       untuk melihat analitiknya bekerja. Semua data tersimpan lokal di browser (localStorage).</p>
+    <button id="btnSample2" class="btn primary">Muat data contoh</button>
+  </section>
+
+  <section id="dashboard">
+    <div class="cards" id="statCards"></div>
+
+    <div class="grid2">
+      <article class="panel">
+        <h2>Durasi tidur 14 hari terakhir</h2>
+        <canvas id="chartDuration" height="220"></canvas>
+        <p class="hint">Batang = total tidur (malam + siang) · garis putus-putus = kebutuhan · titik = kualitas 1–5.</p>
+      </article>
+      <article class="panel">
+        <h2>Jendela tidur per malam</h2>
+        <canvas id="chartWindow" height="220"></canvas>
+        <p class="hint">Setiap baris satu malam: kapan kamu di kasur. Jendela yang sejajar = ritme teratur.</p>
+      </article>
+    </div>
+
+    <div class="grid2">
+      <article class="panel">
+        <h2>💡 Insight otomatis</h2>
+        <ul id="insights" class="insights"></ul>
+      </article>
+      <article class="panel">
+        <h2>🛏️ Rencana malam ini</h2>
+        <label class="inline">Target bangun
+          <input id="planWake" type="time" value="06:00"></label>
+        <div id="planOut" class="plan-out"></div>
+        <h3>Pilihan siklus 90 menit</h3>
+        <div id="cycleOut" class="cycles"></div>
+        <p class="hint">Bangun di akhir siklus (bukan di tengah tidur nyenyak) biasanya terasa lebih segar.
+           Latensi rata-ratamu sudah diperhitungkan.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2 id="formTitle">➕ Catat tidur</h2>
+    <form id="sessionForm" autocomplete="off">
+      <input type="hidden" id="fId">
+      <label>Tanggal bangun<input id="fDate" type="date" required></label>
+      <label>Jam tidur<input id="fBed" type="time" required value="23:00"></label>
+      <label>Jam bangun<input id="fWake" type="time" required value="06:00"></label>
+      <label>Latensi (mnt sampai tertidur)<input id="fLatency" type="number" min="0" max="240" value="15"></label>
+      <label>Terbangun (kali)<input id="fAwakenings" type="number" min="0" max="30" value="0"></label>
+      <label>Kualitas (1–5)<input id="fQuality" type="number" min="1" max="5" value="3"></label>
+      <label>Tidur siang (mnt)<input id="fNap" type="number" min="0" max="480" value="0"></label>
+      <label class="check"><input id="fCaffeine" type="checkbox"> Kafein sore/malam</label>
+      <label class="check"><input id="fScreen" type="checkbox"> Layar sebelum tidur</label>
+      <label class="wide">Catatan<input id="fNote" type="text" maxlength="200" placeholder="mis. habis begadang ngerjain tugas"></label>
+      <div class="form-actions">
+        <span id="formPreview" class="preview"></span>
+        <button type="button" id="btnCancelEdit" class="btn ghost hidden">Batal edit</button>
+        <button type="submit" class="btn primary" id="btnSave">Simpan</button>
+      </div>
+      <p id="formError" class="error"></p>
+    </form>
+  </section>
+
+  <section class="panel">
+    <div class="list-head">
+      <h2>📒 Riwayat <span id="listCount" class="muted"></span></h2>
+      <div class="filters">
+        <input id="search" type="search" placeholder="Cari catatan / tanggal…">
+        <select id="filterQuality">
+          <option value="">Semua kualitas</option>
+          <option value="low">Kualitas ≤ 2</option>
+          <option value="high">Kualitas ≥ 4</option>
+        </select>
+        <select id="filterFlag">
+          <option value="">Semua</option>
+          <option value="caffeine">Berkafein</option>
+          <option value="screen">Berlayar</option>
+          <option value="short">Di bawah kebutuhan</option>
+          <option value="weekend">Akhir pekan</option>
+        </select>
+        <select id="sortBy">
+          <option value="date-desc">Terbaru</option>
+          <option value="date-asc">Terlama</option>
+          <option value="dur-asc">Durasi terpendek</option>
+          <option value="dur-desc">Durasi terpanjang</option>
+          <option value="quality-asc">Kualitas terendah</option>
+        </select>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>Tanggal</th><th>Tidur → Bangun</th><th>Total</th><th>Efisiensi</th>
+          <th>Kualitas</th><th>Latensi</th><th>Siang</th><th>Faktor</th><th>Catatan</th><th></th>
+        </tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+      <p id="listEmpty" class="muted hidden">Tidak ada catatan yang cocok dengan filter.</p>
+    </div>
+  </section>
+
+  <footer>
+    <p>TidurKu berjalan 100% offline. Skor &amp; utang tidur adalah estimasi edukatif,
+       bukan diagnosis medis — kalau mengantuk berat berkepanjangan, konsultasi ke dokter.</p>
+  </footer>
+</main>
+<script src="js/core.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
