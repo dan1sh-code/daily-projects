@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ServisKu — Perencana Perawatan Kendaraan</title>
+<meta name="description" content="Jadwal perawatan kendaraan berbasis km & waktu (mana yang duluan), konsumsi BBM full-to-full, laju pemakaian regresi, dan ramalan biaya servis. Offline, tanpa akun.">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo" aria-hidden="true">🔧</div>
+    <div>
+      <h1>ServisKu</h1>
+      <p>Perawatan kendaraan tanpa tebak-tebakan — km atau waktu, mana yang duluan.</p>
+    </div>
+  </div>
+  <div class="top-actions">
+    <button id="btn-export-json" class="btn ghost">Ekspor JSON</button>
+    <label class="btn ghost file-btn">Impor JSON<input id="input-import" type="file" accept="application/json,.json" hidden></label>
+    <button id="btn-reset" class="btn ghost danger-ghost">Data contoh</button>
+  </div>
+</header>
+
+<main>
+  <section class="vehicle-card card">
+    <div class="vehicle-main">
+      <h2 id="vehicle-name">—</h2>
+      <p id="vehicle-meta" class="muted">—</p>
+    </div>
+    <div class="vehicle-odo">
+      <label for="odo-input">Odometer hari ini (km)</label>
+      <div class="odo-row">
+        <input id="odo-input" type="number" min="0" step="1">
+        <button id="btn-odo" class="btn primary">Perbarui</button>
+      </div>
+      <p id="odo-hint" class="muted small"></p>
+    </div>
+    <details class="vehicle-edit">
+      <summary>Ubah data kendaraan</summary>
+      <form id="form-vehicle" class="grid-form">
+        <label>Nama kendaraan<input name="name" required></label>
+        <label>Plat nomor<input name="plate"></label>
+        <label>Tahun<input name="year" type="number" min="1950" max="2100"></label>
+        <label>Kapasitas tangki (L)<input name="tankCapacity" type="number" min="0.1" step="0.1" required></label>
+        <button class="btn primary" type="submit">Simpan kendaraan</button>
+      </form>
+    </details>
+  </section>
+
+  <section class="stats" id="stats"></section>
+
+  <section class="card">
+    <h2>Insight otomatis</h2>
+    <ul id="insights" class="insights"></ul>
+  </section>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="perawatan" role="tab">🛠️ Jadwal perawatan</button>
+    <button class="tab" data-tab="bbm" role="tab">⛽ BBM</button>
+    <button class="tab" data-tab="riwayat" role="tab">🧾 Riwayat servis</button>
+    <button class="tab" data-tab="ramalan" role="tab">🔮 Ramalan biaya</button>
+  </nav>
+
+  <!-- PERAWATAN -->
+  <section id="tab-perawatan" class="tab-panel">
+    <div class="card">
+      <div class="card-head">
+        <h2>Papan perawatan</h2>
+        <div class="filters">
+          <input id="item-search" type="search" placeholder="Cari perawatan…">
+          <select id="item-filter">
+            <option value="">Semua status</option>
+            <option value="lewat">Lewat jadwal</option>
+            <option value="segera">Segera</option>
+            <option value="pantau">Pantau</option>
+            <option value="aman">Aman</option>
+          </select>
+        </div>
+      </div>
+      <p class="muted small">Jatuh tempo dihitung dari dua pemicu — jarak (km) dan waktu (bulan) — yang lebih dulu tercapai. Tanggal pemicu jarak diprediksi dari laju pemakaianmu sendiri (regresi odometer), bukan tebakan kalender.</p>
+      <div id="board" class="board"></div>
+      <p id="board-empty" class="empty" hidden>Tidak ada perawatan yang cocok. Tambahkan lewat formulir di bawah.</p>
+    </div>
+
+    <div class="card">
+      <h2 id="item-form-title">Tambah perawatan berkala</h2>
+      <form id="form-item" class="grid-form">
+        <input type="hidden" name="id">
+        <label>Nama perawatan<input name="name" required placeholder="mis. Ganti oli mesin"></label>
+        <label>Kategori
+          <select name="category">
+            <option>Mesin</option><option>Penggerak</option><option>Keselamatan</option>
+            <option>Kelistrikan</option><option>Administrasi</option><option>Umum</option>
+          </select>
+        </label>
+        <label>Interval jarak (km, 0 = abaikan)<input name="intervalKm" type="number" min="0" step="100" value="3000"></label>
+        <label>Interval waktu (bulan, 0 = abaikan)<input name="intervalMonths" type="number" min="0" step="1" value="4"></label>
+        <label>Terakhir dikerjakan<input name="lastDate" type="date" required></label>
+        <label>Odometer saat itu (km)<input name="lastOdometer" type="number" min="0" required></label>
+        <label>Estimasi biaya (Rp)<input name="estCost" type="number" min="0" step="1000" value="85000"></label>
+        <div class="form-actions">
+          <button class="btn primary" type="submit">Simpan perawatan</button>
+          <button class="btn ghost" type="button" id="item-cancel" hidden>Batal edit</button>
+        </div>
+        <p class="form-error" id="item-error" role="alert"></p>
+      </form>
+    </div>
+  </section>
+
+  <!-- BBM -->
+  <section id="tab-bbm" class="tab-panel" hidden>
+    <div class="card">
+      <h2>Konsumsi BBM (metode full-to-full)</h2>
+      <p class="muted small">Konsumsi hanya dihitung pada interval yang diapit dua pengisian penuh — pengisian sebagian di tengah diakumulasi. Ini cara paling jujur mengukur km/L tanpa sensor tangki.</p>
+      <canvas id="chart-fuel" height="220" aria-label="Grafik konsumsi BBM per interval"></canvas>
+      <div id="fuel-summary" class="summary-grid"></div>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <h2>Catatan pengisian</h2>
+        <div class="filters">
+          <input id="fuel-search" type="search" placeholder="Cari SPBU / catatan…">
+          <button id="btn-fuel-csv" class="btn ghost">Unduh CSV</button>
+        </div>
+      </div>
+      <div class="table-wrap"><table id="fuel-table">
+        <thead><tr><th>Tanggal</th><th>Odometer</th><th>Liter</th><th>Harga/L</th><th>Total</th><th>Penuh?</th><th>SPBU</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+      <p id="fuel-empty" class="empty" hidden>Belum ada catatan pengisian.</p>
+    </div>
+    <div class="card">
+      <h2 id="fuel-form-title">Catat pengisian BBM</h2>
+      <form id="form-fuel" class="grid-form">
+        <input type="hidden" name="id">
+        <label>Tanggal<input name="date" type="date" required></label>
+        <label>Odometer (km)<input name="odometer" type="number" min="0" required></label>
+        <label>Liter<input name="liters" type="number" min="0.01" step="0.01" required></label>
+        <label>Harga per liter (Rp)<input name="pricePerLiter" type="number" min="1" step="50" required></label>
+        <label>SPBU / tempat<input name="station" placeholder="mis. SPBU Rajabasa"></label>
+        <label>Catatan<input name="note" placeholder="opsional"></label>
+        <label class="check"><input name="fullTank" type="checkbox" checked> Tangki diisi penuh</label>
+        <div class="form-actions">
+          <button class="btn primary" type="submit">Simpan pengisian</button>
+          <button class="btn ghost" type="button" id="fuel-cancel" hidden>Batal edit</button>
+        </div>
+        <p class="form-error" id="fuel-error" role="alert"></p>
+      </form>
+    </div>
+  </section>
+
+  <!-- RIWAYAT -->
+  <section id="tab-riwayat" class="tab-panel" hidden>
+    <div class="card">
+      <h2>Biaya per bulan</h2>
+      <canvas id="chart-cost" height="220" aria-label="Grafik biaya BBM dan servis per bulan"></canvas>
+      <div id="cost-summary" class="summary-grid"></div>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <h2>Riwayat servis</h2>
+        <div class="filters">
+          <input id="svc-search" type="search" placeholder="Cari judul / kategori…">
+          <button id="btn-svc-csv" class="btn ghost">Unduh CSV</button>
+        </div>
+      </div>
+      <div class="table-wrap"><table id="svc-table">
+        <thead><tr><th>Tanggal</th><th>Odometer</th><th>Pekerjaan</th><th>Kategori</th><th>Biaya</th><th>Catatan</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+      <p id="svc-empty" class="empty" hidden>Belum ada riwayat servis.</p>
+    </div>
+    <div class="card">
+      <h2 id="svc-form-title">Catat servis</h2>
+      <form id="form-service" class="grid-form">
+        <input type="hidden" name="id">
+        <label>Tanggal<input name="date" type="date" required></label>
+        <label>Odometer (km)<input name="odometer" type="number" min="0" required></label>
+        <label>Pekerjaan<input name="title" required placeholder="mis. Ganti kampas rem"></label>
+        <label>Kategori
+          <select name="category">
+            <option>Mesin</option><option>Penggerak</option><option>Keselamatan</option>
+            <option>Kelistrikan</option><option>Administrasi</option><option>Servis</option>
+          </select>
+        </label>
+        <label>Biaya (Rp)<input name="cost" type="number" min="0" step="1000" required></label>
+        <label>Catatan<input name="note" placeholder="opsional"></label>
+        <div class="form-actions">
+          <button class="btn primary" type="submit">Simpan servis</button>
+          <button class="btn ghost" type="button" id="svc-cancel" hidden>Batal edit</button>
+        </div>
+        <p class="form-error" id="svc-error" role="alert"></p>
+      </form>
+    </div>
+  </section>
+
+  <!-- RAMALAN -->
+  <section id="tab-ramalan" class="tab-panel" hidden>
+    <div class="card">
+      <div class="card-head">
+        <h2>Ramalan perawatan &amp; biaya</h2>
+        <label class="horizon">Horizon
+          <select id="forecast-horizon">
+            <option value="90">3 bulan</option>
+            <option value="180" selected>6 bulan</option>
+            <option value="365">12 bulan</option>
+          </select>
+        </label>
+      </div>
+      <p class="muted small">Setiap perawatan disimulasikan berulang: setelah jatuh tempo (km atau waktu, mana yang duluan), siklusnya dimulai lagi dari titik itu. Yang sudah lewat jadwal dihitung jatuh tempo hari ini, satu kali.</p>
+      <canvas id="chart-forecast" height="200" aria-label="Grafik ramalan biaya per bulan"></canvas>
+      <div id="forecast-summary" class="summary-grid"></div>
+      <div class="table-wrap"><table id="forecast-table">
+        <thead><tr><th>Tanggal</th><th>Perawatan</th><th>Pemicu</th><th>Perkiraan odometer</th><th>Estimasi biaya</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+      <p id="forecast-empty" class="empty" hidden>Tidak ada perawatan jatuh tempo pada horizon ini.</p>
+    </div>
+  </section>
+
+  <footer class="muted small">
+    ServisKu berjalan 100% offline di browser — data tersimpan di localStorage perangkat ini.
+    Ekspor JSON secara berkala untuk cadangan.
+  </footer>
+</main>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="js/core.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

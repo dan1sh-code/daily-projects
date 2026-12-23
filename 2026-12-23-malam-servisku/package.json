@@ -1,0 +1,11 @@
+{
+  "name": "servisku",
+  "version": "1.0.0",
+  "description": "Perencana perawatan kendaraan: jadwal km/waktu mana yang duluan, konsumsi BBM full-to-full, regresi laju pemakaian, ramalan biaya.",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/core.test.js",
+    "start": "npx --yes serve . -l 4173"
+  },
+  "license": "MIT"
+}
