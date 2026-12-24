@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SitasiKu — Manajer Referensi &amp; Sitasi</title>
+<meta name="description" content="Kelola daftar pustaka: impor BibTeX, deteksi duplikat, format sitasi APA/IEEE/Chicago/MLA, analitik pustaka.">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo" aria-hidden="true">§</div>
+    <div>
+      <h1>SitasiKu</h1>
+      <p>Manajer referensi &amp; sitasi untuk skripsi, laporan, dan paper</p>
+    </div>
+  </div>
+  <div class="top-actions">
+    <button id="btn-sample" class="btn ghost" type="button">Muat contoh</button>
+    <button id="btn-add" class="btn primary" type="button">+ Referensi baru</button>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="stats" id="stats" aria-label="Ringkasan pustaka"></section>
+
+  <section class="panel charts">
+    <div class="chart-box">
+      <h2>Publikasi per tahun</h2>
+      <canvas id="chart-year" height="180"></canvas>
+    </div>
+    <div class="chart-box">
+      <h2>Komposisi tipe sumber</h2>
+      <canvas id="chart-type" height="180"></canvas>
+      <ul id="type-legend" class="legend"></ul>
+    </div>
+    <div class="chart-box">
+      <h2>Penulis &amp; venue terbanyak</h2>
+      <div id="top-lists"></div>
+    </div>
+  </section>
+
+  <section class="panel" id="dup-panel" hidden>
+    <h2>⚠ Kemungkinan duplikat <span id="dup-count" class="badge"></span></h2>
+    <p class="hint">Pasangan dengan DOI sama atau judul sangat mirip. Gabungkan agar daftar pustaka tidak dobel.</p>
+    <div id="dup-list"></div>
+  </section>
+
+  <section class="panel">
+    <div class="toolbar">
+      <input id="search" type="search" placeholder="Cari judul, penulis, venue, tag, DOI…" aria-label="Cari referensi">
+      <select id="filter-type" aria-label="Filter tipe"></select>
+      <select id="filter-tag" aria-label="Filter tag"></select>
+      <select id="sort" aria-label="Urutkan">
+        <option value="year-desc">Tahun terbaru</option>
+        <option value="year-asc">Tahun terlama</option>
+        <option value="title">Judul A–Z</option>
+        <option value="author">Penulis A–Z</option>
+        <option value="score">Kelengkapan tertinggi</option>
+      </select>
+      <label class="check"><input type="checkbox" id="only-incomplete"> Hanya belum lengkap</label>
+    </div>
+    <p id="result-count" class="hint" role="status"></p>
+    <div id="entry-list" class="entry-list"></div>
+    <div id="empty" class="empty" hidden>
+      <p><strong>Belum ada referensi yang cocok.</strong></p>
+      <p>Tambahkan manual, impor berkas .bib dari Google Scholar/Zotero, atau muat data contoh.</p>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Daftar pustaka siap tempel</h2>
+    <div class="toolbar">
+      <label>Gaya
+        <select id="style">
+          <option value="apa">APA 7</option>
+          <option value="ieee">IEEE</option>
+          <option value="chicago">Chicago (author-date)</option>
+          <option value="mla">MLA 9</option>
+        </select>
+      </label>
+      <button id="btn-copy-bib" class="btn" type="button">Salin daftar pustaka</button>
+      <span id="copy-note" class="hint" role="status"></span>
+    </div>
+    <pre id="bibliography" class="biblio" tabindex="0"></pre>
+  </section>
+
+  <section class="panel grid-2">
+    <div>
+      <h2>Impor</h2>
+      <p class="hint">Tempel isi berkas BibTeX (.bib), JSON, atau CSV — format terdeteksi otomatis. Atau pilih berkas:</p>
+      <input id="import-file" type="file" accept=".bib,.json,.csv,.txt">
+      <textarea id="import-text" rows="7" placeholder="@article{contoh2024,&#10;  title = {Judul Paper},&#10;  author = {Ramadhan, Fadhlan},&#10;  year = {2024}&#10;}"></textarea>
+      <div class="row">
+        <button id="btn-import" class="btn primary" type="button">Impor teks</button>
+        <span id="import-note" class="hint" role="status"></span>
+      </div>
+    </div>
+    <div>
+      <h2>Ekspor &amp; graf ko-penulis</h2>
+      <div class="row wrap">
+        <button class="btn" data-export="bib" type="button">Unduh .bib</button>
+        <button class="btn" data-export="json" type="button">Unduh JSON</button>
+        <button class="btn" data-export="csv" type="button">Unduh CSV</button>
+        <button id="btn-clear" class="btn danger" type="button">Kosongkan semua</button>
+      </div>
+      <div id="coauthor"></div>
+    </div>
+  </section>
+</main>
+
+<dialog id="editor">
+  <form id="editor-form" method="dialog">
+    <h2 id="editor-title">Referensi baru</h2>
+    <input type="hidden" id="f-id">
+    <div class="form-grid">
+      <label class="span-2">Judul *<input id="f-title" required></label>
+      <label class="span-2">Penulis (pisahkan dengan “;”) *<input id="f-authors" placeholder="Fadhlan Ramadhan; Siti Rahmawati"></label>
+      <label>Tipe<select id="f-type"></select></label>
+      <label>Tahun<input id="f-year" type="number" min="1000" max="2100"></label>
+      <label class="span-2">Jurnal / prosiding / buku induk<input id="f-venue"></label>
+      <label>Penerbit / kampus<input id="f-publisher"></label>
+      <label>Key BibTeX<input id="f-key" placeholder="(otomatis bila kosong)"></label>
+      <label>Volume<input id="f-volume"></label>
+      <label>Nomor<input id="f-number"></label>
+      <label>Halaman<input id="f-pages" placeholder="436–444"></label>
+      <label>DOI<input id="f-doi" placeholder="10.1038/nature14539"></label>
+      <label class="span-2">URL<input id="f-url" type="url" placeholder="https://…"></label>
+      <label class="span-2">Tag (pisahkan dengan koma)<input id="f-tags" placeholder="nlp, transformer"></label>
+    </div>
+    <p id="form-error" class="error" role="alert"></p>
+    <div class="row end">
+      <button class="btn ghost" value="cancel" formnovalidate type="submit">Batal</button>
+      <button class="btn primary" id="btn-save" value="save" type="submit">Simpan</button>
+    </div>
+  </form>
+</dialog>
+
+<footer>
+  <p>SitasiKu berjalan 100% di browser — data tersimpan di localStorage perangkatmu, tanpa server dan tanpa API key.</p>
+</footer>
+
+<script src="js/core.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
