@@ -1,0 +1,1 @@
+{"description":"PaletKu — Lab Palet Warna & Aksesibilitas: generator harmony, skor WCAG, matriks kontras, simulasi buta warna, Delta E CIEDE2000, ekspor CSS/Tailwind/JSON/CSV. Offline, tanpa dependensi.","license":"MIT","name":"paletku","private":true,"scripts":{"test":"node --test tests/core.test.js"},"version":"1.0.0"}

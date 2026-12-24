@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PaletKu — Lab Palet Warna &amp; Aksesibilitas</title>
+  <meta name="description" content="Generator palet warna dengan skor aksesibilitas WCAG, matriks kontras, simulasi buta warna, Delta E, dan ekspor CSS/Tailwind/JSON/CSV. Sepenuhnya offline.">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-text">
+      <p class="eyebrow">Lab warna offline · WCAG 2.x · CIEDE2000</p>
+      <h1>🎨 PaletKu</h1>
+      <p class="subtitle">
+        Bukan sekadar generator palet cantik: setiap palet dinilai kontrasnya,
+        diuji di mata buta warna, diukur keterbedakannya dengan Delta E,
+        lalu bisa diperbaiki dan diekspor siap pakai.
+      </p>
+    </div>
+    <div class="hero-stats" aria-label="Ringkasan koleksi">
+      <div class="stat">
+        <span class="stat-value" id="statPalettes">0</span>
+        <span class="stat-label">palet tersimpan</span>
+      </div>
+      <div class="stat">
+        <span class="stat-value" id="statAvgScore">–</span>
+        <span class="stat-label">skor rata-rata</span>
+      </div>
+      <div class="stat">
+        <span class="stat-value" id="statBest">–</span>
+        <span class="stat-label">skor terbaik</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- ======================= Generator ======================= -->
+    <section class="panel" aria-labelledby="generatorTitle">
+      <div class="panel-head">
+        <h2 id="generatorTitle">1 · Generator Harmony</h2>
+        <button type="button" class="btn btn-ghost" id="randomBaseBtn">🎲 Acak warna dasar</button>
+      </div>
+      <p class="panel-desc">
+        Pilih satu warna dasar dan jenis harmony; lima warna diturunkan dari
+        hubungan hue di roda warna. Klik swatch untuk menyalin hex-nya.
+      </p>
+
+      <div class="generator-controls">
+        <label class="field">
+          <span>Warna dasar</span>
+          <span class="color-field">
+            <input type="color" id="baseColor" value="#E63946" aria-label="Pilih warna dasar">
+            <input type="text" id="baseHex" value="#E63946" spellcheck="false"
+                   aria-label="Hex warna dasar" placeholder="#RRGGBB">
+          </span>
+        </label>
+        <label class="field">
+          <span>Jenis harmony</span>
+          <select id="harmonySelect"></select>
+        </label>
+      </div>
+      <p class="harmony-desc" id="harmonyDesc"></p>
+
+      <div class="swatch-row swatch-row-large" id="generatedSwatches"></div>
+
+      <div class="generator-save">
+        <label class="field grow">
+          <span>Nama palet</span>
+          <input type="text" id="genName" placeholder="mis. Merah Berani" maxlength="60">
+        </label>
+        <label class="field grow">
+          <span>Tag (pisahkan koma)</span>
+          <input type="text" id="genTags" placeholder="brand, hangat">
+        </label>
+        <button type="button" class="btn btn-primary" id="saveGeneratedBtn">Simpan palet</button>
+      </div>
+    </section>
+
+    <!-- ======================= Koleksi ======================= -->
+    <section class="panel" aria-labelledby="collectionTitle">
+      <div class="panel-head">
+        <h2 id="collectionTitle">2 · Koleksi Palet</h2>
+        <div class="head-actions">
+          <label class="btn btn-ghost file-btn">
+            ⬆ Impor JSON
+            <input type="file" id="importFile" accept=".json,application/json" hidden>
+          </label>
+          <button type="button" class="btn btn-ghost" id="resetSamplesBtn">Muat contoh</button>
+          <button type="button" class="btn btn-primary" id="newPaletteBtn">+ Palet baru</button>
+        </div>
+      </div>
+
+      <div class="collection-controls">
+        <label class="field grow">
+          <span>Cari nama, tag, atau hex</span>
+          <input type="search" id="searchInput" placeholder="mis. senja, gelap, #0077B6">
+        </label>
+        <label class="field">
+          <span>Filter tag</span>
+          <select id="tagFilter">
+            <option value="">Semua tag</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Urutkan</span>
+          <select id="sortSelect">
+            <option value="nama">Nama A–Z</option>
+            <option value="terbaru">Terbaru</option>
+            <option value="terlama">Terlama</option>
+            <option value="skor">Skor tertinggi</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="palette-grid" id="paletteGrid"></div>
+      <div class="empty-state" id="emptyState" hidden>
+        <p class="empty-icon">🫥</p>
+        <p><strong>Tidak ada palet yang cocok.</strong></p>
+        <p>Coba longgarkan pencarian/filter, buat palet baru, atau muat ulang data contoh.</p>
+      </div>
+
+      <!-- Form tambah / edit -->
+      <form class="palette-form" id="paletteForm" hidden novalidate>
+        <h3 id="formTitle">Palet baru</h3>
+        <div class="form-grid">
+          <label class="field grow">
+            <span>Nama palet</span>
+            <input type="text" id="paletteName" maxlength="60" placeholder="Nama palet">
+          </label>
+          <label class="field grow">
+            <span>Tag (pisahkan koma, maks 6)</span>
+            <input type="text" id="paletteTags" placeholder="brand, dashboard">
+          </label>
+        </div>
+        <p class="field-label">Warna (2–8)</p>
+        <div id="colorRows"></div>
+        <button type="button" class="btn btn-ghost btn-small" id="addColorBtn">+ Tambah warna</button>
+        <p class="form-error" id="formError" role="alert" hidden></p>
+        <div class="form-actions">
+          <button type="button" class="btn btn-ghost" id="cancelFormBtn">Batal</button>
+          <button type="submit" class="btn btn-primary" id="savePaletteBtn">Simpan</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- ======================= Analisis ======================= -->
+    <section class="panel" aria-labelledby="detailTitle" id="detailSection">
+      <div class="panel-head">
+        <h2 id="detailTitle">3 · Analisis Palet</h2>
+        <span class="detail-meta" id="detailMeta"></span>
+      </div>
+      <div id="detailEmpty" class="empty-state">
+        <p class="empty-icon">👆</p>
+        <p><strong>Belum ada palet terpilih.</strong></p>
+        <p>Klik kartu palet di koleksi untuk melihat skor, matriks kontras,
+           simulasi buta warna, dan alat perbaikannya.</p>
+      </div>
+
+      <div id="detailBody" hidden>
+        <div class="swatch-row swatch-row-large" id="detailSwatches"></div>
+
+        <div class="analysis-grid">
+          <article class="card score-card">
+            <h3>Skor Palet</h3>
+            <div class="score-ring">
+              <span class="score-value" id="scoreValue">0</span>
+              <span class="score-max">/ 100</span>
+            </div>
+            <p class="score-grade" id="scoreGrade">–</p>
+            <div id="scoreBars"></div>
+            <ul class="insight-list" id="insightList"></ul>
+          </article>
+
+          <article class="card">
+            <h3>Roda Hue</h3>
+            <canvas id="hueCanvas" width="260" height="260"
+                    aria-label="Roda hue dengan posisi warna palet"></canvas>
+            <p class="card-note">
+              Titik = warna palet (sudut = hue, jarak dari pusat = saturasi).
+              Titik yang bergerombol berarti hue kurang beragam.
+            </p>
+          </article>
+
+          <article class="card mock-card">
+            <h3>Pratinjau UI</h3>
+            <div id="mockPreview"></div>
+            <p class="card-note">
+              Mock tombol, kartu, dan teks memakai warna palet terpilih
+              apa adanya — nilai sendiri keterbacaannya.
+            </p>
+          </article>
+        </div>
+
+        <article class="card">
+          <h3>Matriks Kontras WCAG</h3>
+          <p class="card-note">
+            Rasio teks (baris) di atas latar (kolom). AA normal ≥ 4.5,
+            AA besar ≥ 3, AAA normal ≥ 7.
+          </p>
+          <div class="matrix-wrap" id="contrastMatrix"></div>
+        </article>
+
+        <article class="card">
+          <h3>Simulasi Buta Warna</h3>
+          <p class="card-note">
+            Matriks Machado et al. (2009) severity 1.0. Pastikan warna
+            penting tetap bisa dibedakan di semua baris.
+          </p>
+          <div id="blindPreview"></div>
+        </article>
+
+        <article class="card">
+          <h3>🔧 Perbaiki Kontras</h3>
+          <p class="card-note">
+            Cari variasi lightness terdekat dari warna teks (hue &amp;
+            saturasi dipertahankan) yang mencapai target kontras.
+          </p>
+          <div class="fix-controls">
+            <label class="field">
+              <span>Warna teks</span>
+              <select id="fixFgSelect"></select>
+            </label>
+            <label class="field">
+              <span>Warna latar</span>
+              <select id="fixBgSelect"></select>
+            </label>
+            <label class="field">
+              <span>Target</span>
+              <select id="fixTargetSelect">
+                <option value="3">3.0 — AA teks besar</option>
+                <option value="4.5" selected>4.5 — AA normal</option>
+                <option value="7">7.0 — AAA normal</option>
+              </select>
+            </label>
+            <button type="button" class="btn btn-primary" id="fixBtn">Cari perbaikan</button>
+          </div>
+          <div id="fixResult"></div>
+        </article>
+
+        <article class="card">
+          <h3>Ekspor</h3>
+          <div class="export-actions">
+            <button type="button" class="btn btn-ghost" data-export="css">CSS Variables</button>
+            <button type="button" class="btn btn-ghost" data-export="tailwind">Tailwind</button>
+            <button type="button" class="btn btn-ghost" data-export="json">JSON</button>
+            <button type="button" class="btn btn-ghost" data-export="csv">CSV</button>
+            <span class="export-spacer"></span>
+            <button type="button" class="btn btn-ghost" id="copyExportBtn">Salin</button>
+            <button type="button" class="btn btn-primary" id="downloadExportBtn">Unduh</button>
+          </div>
+          <textarea id="exportOutput" rows="9" readonly spellcheck="false"
+                    placeholder="Pilih format ekspor di atas…"></textarea>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>
+      PaletKu berjalan 100% offline di browser — koleksi tersimpan di
+      localStorage perangkat ini. Rumus: WCAG 2.x (kontras), CIELAB D65 +
+      CIEDE2000 (Delta E), Machado et al. 2009 (buta warna).
+    </p>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="js/core.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
