@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JejakKu — Analitik Trek GPS &amp; Lab Geodesi</title>
+<meta name="description" content="Analisis trek GPS offline: impor GPX/CSV, split per km, gain elevasi anti-noise, simplifikasi Douglas-Peucker, geofence, dan kalkulator geodesi.">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo" aria-hidden="true">🧭</div>
+    <div>
+      <h1>JejakKu</h1>
+      <p>Analitik trek GPS &amp; lab geodesi — semua offline, tanpa API key</p>
+    </div>
+  </div>
+  <div class="top-actions">
+    <button id="btn-samples" class="btn ghost" type="button">Muat trek contoh</button>
+    <label class="btn ghost file-btn">Impor berkas
+      <input id="file-import" type="file" accept=".gpx,.csv,.json,.txt" hidden>
+    </label>
+    <button id="btn-export-json" class="btn ghost" type="button">Ekspor koleksi JSON</button>
+  </div>
+</header>
+
+<section class="summary" id="summary" aria-label="Ringkasan koleksi"></section>
+
+<main class="layout">
+  <!-- ============ Kolom kiri: koleksi ============ -->
+  <aside class="panel" aria-label="Koleksi trek">
+    <h2>Koleksi trek</h2>
+    <div class="filters">
+      <input id="search" type="search" placeholder="Cari nama / catatan / aktivitas…" aria-label="Cari trek">
+      <div class="filter-row">
+        <select id="filter-activity" aria-label="Filter aktivitas">
+          <option value="">Semua aktivitas</option>
+          <option value="lari">🏃 Lari</option>
+          <option value="sepeda">🚴 Sepeda</option>
+          <option value="hiking">🥾 Hiking</option>
+          <option value="jalan">🚶 Jalan</option>
+          <option value="lainnya">📍 Lainnya</option>
+        </select>
+        <select id="sort" aria-label="Urutkan">
+          <option value="terbaru">Terbaru</option>
+          <option value="jarak">Jarak terpanjang</option>
+          <option value="gain">Gain elevasi</option>
+          <option value="nama">Nama A–Z</option>
+        </select>
+      </div>
+    </div>
+    <div id="track-list" class="track-list"></div>
+
+    <hr>
+    <h2>Tambah trek dari teks</h2>
+    <p class="hint">Tempel isi berkas <strong>GPX</strong> dari Strava/Garmin, atau <strong>CSV</strong>
+      dengan kolom <code>lat,lon,ele,time</code>. Format terdeteksi otomatis; titik tidak valid
+      dan duplikat dibersihkan.</p>
+    <input id="paste-name" type="text" placeholder="Nama trek (opsional)">
+    <textarea id="paste-box" rows="6" spellcheck="false"
+      placeholder="&lt;gpx …&gt;…&lt;/gpx&gt;&#10;atau&#10;lat,lon,ele,time&#10;-5.3971,105.2668,42,2026-12-25T06:00:00+07:00"></textarea>
+    <div class="btn-row">
+      <button id="btn-paste" class="btn primary" type="button">Parse &amp; tambahkan</button>
+      <select id="paste-activity" aria-label="Aktivitas trek tempelan">
+        <option value="lari">🏃 Lari</option>
+        <option value="sepeda">🚴 Sepeda</option>
+        <option value="hiking">🥾 Hiking</option>
+        <option value="jalan">🚶 Jalan</option>
+        <option value="lainnya">📍 Lainnya</option>
+      </select>
+    </div>
+    <p id="paste-msg" class="msg" role="status"></p>
+  </aside>
+
+  <!-- ============ Kolom utama: analisis ============ -->
+  <section class="main-col">
+    <div class="panel" id="detail-panel">
+      <div class="detail-head">
+        <div>
+          <h2 id="detail-title">Belum ada trek dipilih</h2>
+          <p id="detail-sub" class="hint">Pilih trek di koleksi, atau muat trek contoh.</p>
+        </div>
+        <div class="btn-row" id="detail-actions" hidden>
+          <button id="btn-export-gpx" class="btn ghost" type="button">Unduh GPX</button>
+          <button id="btn-export-csv" class="btn ghost" type="button">Unduh CSV</button>
+          <button id="btn-duplicate" class="btn ghost" type="button">Duplikat</button>
+          <button id="btn-delete" class="btn danger" type="button">Hapus</button>
+        </div>
+      </div>
+
+      <form id="editor" class="editor" hidden>
+        <label>Nama <input id="edit-name" type="text" required maxlength="80"></label>
+        <label>Aktivitas
+          <select id="edit-activity">
+            <option value="lari">🏃 Lari</option>
+            <option value="sepeda">🚴 Sepeda</option>
+            <option value="hiking">🥾 Hiking</option>
+            <option value="jalan">🚶 Jalan</option>
+            <option value="lainnya">📍 Lainnya</option>
+          </select>
+        </label>
+        <label class="grow">Catatan <input id="edit-notes" type="text" maxlength="160" placeholder="mis. rute favorit pagi hari"></label>
+        <button class="btn primary" type="submit">Simpan</button>
+      </form>
+
+      <div id="stat-cards" class="stat-cards"></div>
+
+      <div class="map-wrap">
+        <canvas id="map" width="920" height="460" aria-label="Peta trek (proyeksi lokal, tanpa ubin peta)"></canvas>
+        <div class="map-legend">
+          <span><i class="dot start"></i>Start</span>
+          <span><i class="dot finish"></i>Finish</span>
+          <span><i class="dot km"></i>Penanda km</span>
+          <span><i class="line simp"></i>Hasil simplifikasi</span>
+          <span id="map-hover" class="hover-readout">Arahkan kursor ke peta untuk titik terdekat</span>
+        </div>
+      </div>
+
+      <div class="controls">
+        <label class="slider">Toleransi simplifikasi Douglas–Peucker
+          <input id="simplify-range" type="range" min="0" max="100" step="1" value="10">
+          <strong id="simplify-label">10 m</strong>
+        </label>
+        <p id="simplify-info" class="hint"></p>
+        <label class="check"><input id="toggle-km" type="checkbox" checked> Penanda tiap km</label>
+        <label class="check"><input id="toggle-fence" type="checkbox"> Tampilkan geofence lingkaran</label>
+        <label class="slider">Radius geofence
+          <input id="fence-range" type="range" min="100" max="5000" step="50" value="1000">
+          <strong id="fence-label">1,0 km</strong>
+        </label>
+        <p id="fence-info" class="hint"></p>
+      </div>
+
+      <h3>Profil elevasi</h3>
+      <canvas id="elevation" width="920" height="200" aria-label="Grafik elevasi terhadap jarak"></canvas>
+
+      <div class="two-col">
+        <div>
+          <h3>Split per km</h3>
+          <div class="table-wrap"><table id="splits-table">
+            <thead><tr><th>Km</th><th>Jarak</th><th>Waktu</th><th>Pace</th><th>Δ Elevasi</th></tr></thead>
+            <tbody></tbody>
+          </table></div>
+        </div>
+        <div>
+          <h3>Insight otomatis</h3>
+          <ul id="insights" class="insights"></ul>
+          <h3>Bandingkan dengan trek lain</h3>
+          <select id="compare-select" aria-label="Pilih trek pembanding"></select>
+          <div id="compare-out" class="compare-out"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ Lab geodesi ============ -->
+    <div class="panel">
+      <h2>Lab geodesi dua titik</h2>
+      <p class="hint">Jarak lingkaran besar (haversine, R = 6.371.008,8 m), bearing awal/akhir,
+        titik tengah, dan titik tujuan dari bearing + jarak. Koordinat desimal, lintang selatan negatif.</p>
+      <div class="geo-grid">
+        <fieldset>
+          <legend>Titik A</legend>
+          <label>Lintang <input id="geo-a-lat" type="number" step="any" value="-5.3971"></label>
+          <label>Bujur <input id="geo-a-lon" type="number" step="any" value="105.2668"></label>
+        </fieldset>
+        <fieldset>
+          <legend>Titik B</legend>
+          <label>Lintang <input id="geo-b-lat" type="number" step="any" value="-6.2088"></label>
+          <label>Bujur <input id="geo-b-lon" type="number" step="any" value="106.8456"></label>
+        </fieldset>
+        <fieldset>
+          <legend>Tujuan dari A</legend>
+          <label>Bearing (°) <input id="geo-bearing" type="number" step="any" value="45"></label>
+          <label>Jarak (km) <input id="geo-dist" type="number" step="any" value="10"></label>
+        </fieldset>
+      </div>
+      <button id="btn-geo" class="btn primary" type="button">Hitung</button>
+      <button id="btn-geo-from-track" class="btn ghost" type="button">Pakai start → finish trek terpilih</button>
+      <div id="geo-out" class="geo-out" role="status"></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>JejakKu berjalan 100% di peramban — trek tersimpan di <code>localStorage</code> perangkat ini.
+     Peta digambar dari proyeksi lokal (equirectangular di sekitar centroid), bukan ubin peta daring,
+     jadi tetap berfungsi offline.</p>
+</footer>
+
+<div id="toast" class="toast" role="status" hidden></div>
+
+<script src="js/core.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

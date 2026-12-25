@@ -1,0 +1,1 @@
+{"description":"JejakKu — analitik trek GPS & lab geodesi offline: parser GPX/CSV, split per km, elevasi hysteresis, simplifikasi Douglas-Peucker, geofence, ekspor GPX","name":"jejakku","private":true,"scripts":{"test":"node --test"},"version":"1.0.0"}
