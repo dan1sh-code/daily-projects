@@ -1,0 +1,1 @@
+{"description":"NadaKu — lab teori musik & progresi akor offline: deteksi akor, analisis harmoni, voice leading, ear training","name":"nadaku","private":true,"scripts":{"test":"node --test"},"version":"1.0.0"}

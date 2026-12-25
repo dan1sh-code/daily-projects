@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NadaKu — Lab Teori Musik &amp; Progresi Akor</title>
+<meta name="description" content="Deteksi akor dari piano, analisis angka Romawi dan fungsi harmoni, voice leading halus, circle of fifths, dan latihan telinga — offline, tanpa API key.">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div>
+    <h1>🎹 NadaKu</h1>
+    <p class="tagline">Lab teori musik &amp; progresi akor — dengar, analisis, simpan.</p>
+  </div>
+  <div class="stats" id="stats" aria-label="Statistik"></div>
+</header>
+
+<main>
+  <section class="card" aria-labelledby="h-kunci">
+    <div class="card-head">
+      <h2 id="h-kunci">Kunci &amp; Skala</h2>
+      <div class="controls">
+        <label>Nada dasar
+          <select id="key-root"></select>
+        </label>
+        <label>Skala / mode
+          <select id="key-scale"></select>
+        </label>
+        <button id="play-scale" type="button">▶ Putar skala</button>
+      </div>
+    </div>
+    <div class="key-layout">
+      <div>
+        <div id="scale-chips" class="chips" aria-label="Nada dalam skala"></div>
+        <p id="key-info" class="muted"></p>
+        <h3>Akor diatonik <span class="muted small">(klik = dengar, ＋ = tambah ke progresi)</span></h3>
+        <div id="diatonic" class="chord-grid"></div>
+      </div>
+      <figure class="circle-wrap">
+        <svg id="circle" viewBox="0 0 260 260" role="img" aria-label="Circle of fifths, klik untuk ganti kunci"></svg>
+        <figcaption class="muted small">Circle of fifths — klik segmen untuk pindah kunci. Luar = mayor, dalam = minor relatif.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-piano">
+    <div class="card-head">
+      <h2 id="h-piano">Piano &amp; Deteksi Akor</h2>
+      <div class="controls">
+        <button id="clear-notes" type="button">Bersihkan nada</button>
+        <button id="play-notes" type="button">▶ Putar nada terpilih</button>
+        <button id="add-detected" type="button" disabled>＋ Tambah akor terdeteksi</button>
+      </div>
+    </div>
+    <p class="muted small">Klik tuts untuk menyalakan/mematikan nada (nada terendah dianggap bass). Akor yang cocok — termasuk inversinya — dikenali otomatis.</p>
+    <div id="piano" class="piano" role="group" aria-label="Piano dua oktaf"></div>
+    <div id="detection" class="detection" aria-live="polite"></div>
+  </section>
+
+  <section class="card" aria-labelledby="h-prog">
+    <div class="card-head">
+      <h2 id="h-prog">Progresi Akor</h2>
+      <div class="controls">
+        <label>Contoh
+          <select id="sample-prog"></select>
+        </label>
+        <button id="load-sample" type="button">Muat contoh</button>
+      </div>
+    </div>
+
+    <form id="add-chord-form" class="controls wrap">
+      <label>Tambah akor manual
+        <input id="chord-input" type="text" placeholder="mis. Am7, F#dim, Bb, G/B" autocomplete="off">
+      </label>
+      <button type="submit">＋ Tambah</button>
+      <span class="muted small">atau tempel progresi utuh:</span>
+      <input id="prog-input" type="text" placeholder="C Am F G" autocomplete="off" aria-label="Tempel progresi utuh">
+      <button id="parse-prog" type="button">Pakai progresi ini</button>
+    </form>
+    <p id="prog-error" class="error" role="alert"></p>
+
+    <div id="progression" class="progression" aria-live="polite"></div>
+
+    <div class="controls wrap">
+      <button id="play-prog" type="button">▶ Putar progresi</button>
+      <button id="play-smooth" type="button">▶ Putar versi voice-leading halus</button>
+      <span class="sep" aria-hidden="true"></span>
+      <button id="transpose-down" type="button">Transpos −1</button>
+      <button id="transpose-up" type="button">Transpos +1</button>
+      <button id="clear-prog" type="button">Kosongkan</button>
+      <span class="sep" aria-hidden="true"></span>
+      <button id="copy-prog" type="button">Salin teks</button>
+    </div>
+
+    <div id="analysis"></div>
+    <div id="suggestions"></div>
+    <div id="voice-leading"></div>
+
+    <form id="save-form" class="controls wrap">
+      <label>Nama progresi
+        <input id="save-name" type="text" placeholder="mis. Lagu galau v1" required>
+      </label>
+      <label>Tag <span class="muted small">(pisah koma)</span>
+        <input id="save-tags" type="text" placeholder="pop, galau">
+      </label>
+      <button type="submit">💾 Simpan progresi</button>
+    </form>
+  </section>
+
+  <section class="card" aria-labelledby="h-saved">
+    <div class="card-head">
+      <h2 id="h-saved">Koleksi Tersimpan</h2>
+      <div class="controls">
+        <input id="search" type="search" placeholder="Cari nama / akor / tag…" aria-label="Cari koleksi">
+        <select id="sort" aria-label="Urutkan">
+          <option value="baru">Terbaru</option>
+          <option value="nama">Nama A–Z</option>
+          <option value="panjang">Paling panjang</option>
+        </select>
+        <button id="export" type="button">Ekspor JSON</button>
+        <label class="file-btn">Impor JSON
+          <input id="import" type="file" accept="application/json,.json" hidden>
+        </label>
+      </div>
+    </div>
+    <div id="saved-list"></div>
+  </section>
+
+  <section class="card" aria-labelledby="h-ear">
+    <div class="card-head">
+      <h2 id="h-ear">Latihan Telinga</h2>
+      <div class="controls">
+        <label>Jenis
+          <select id="quiz-type">
+            <option value="interval">Interval</option>
+            <option value="akor">Kualitas akor</option>
+          </select>
+        </label>
+        <label>Level
+          <select id="quiz-level">
+            <option value="1">1 — dasar</option>
+            <option value="2">2 — menengah</option>
+            <option value="3">3 — lanjut</option>
+          </select>
+        </label>
+        <button id="quiz-start" type="button">Soal baru</button>
+        <button id="quiz-replay" type="button" disabled>🔁 Putar ulang</button>
+      </div>
+    </div>
+    <div id="quiz"></div>
+    <div id="quiz-stats" class="muted"></div>
+  </section>
+</main>
+
+<footer class="muted small">
+  NadaKu berjalan 100% offline di browser — suara disintesis dengan WebAudio, data tersimpan di localStorage perangkatmu.
+</footer>
+
+<script src="js/core.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
