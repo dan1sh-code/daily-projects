@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SinyalKu — Lab Pengolahan Sinyal Digital</title>
+<meta name="description" content="Lab DSP offline: generator sinyal, FFT dari nol, filter FIR/biquad, spektrogram, THD, ekspor WAV/CSV.">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div>
+    <h1>📡 SinyalKu</h1>
+    <p class="tagline">Lab pengolahan sinyal digital — FFT, filter, dan spektrogram, semua dihitung dari nol di browser, tanpa server.</p>
+  </div>
+  <div class="top-actions">
+    <button id="btn-play" class="btn primary" type="button">▶ Putar sinyal</button>
+    <button id="btn-wav" class="btn" type="button">Unduh WAV</button>
+    <button id="btn-csv" class="btn" type="button">Unduh CSV</button>
+  </div>
+</header>
+
+<main class="layout">
+  <aside class="panel controls" aria-label="Pengaturan sinyal">
+    <h2>Generator sinyal</h2>
+    <div id="presets" class="preset-row" aria-label="Preset"></div>
+
+    <label>Jenis gelombang
+      <select id="in-type">
+        <option value="sine">Sinus murni</option>
+        <option value="mix">Campuran dua nada</option>
+        <option value="square">Kotak (square)</option>
+        <option value="sawtooth">Gergaji (sawtooth)</option>
+        <option value="triangle">Segitiga (triangle)</option>
+        <option value="noise">Noise putih</option>
+        <option value="chirp">Chirp (sapuan frekuensi)</option>
+        <option value="am">Modulasi AM</option>
+        <option value="fm">Modulasi FM</option>
+      </select>
+    </label>
+
+    <label>Frekuensi utama <span class="val" id="val-freq"></span>
+      <input type="range" id="in-freq" min="20" max="8000" step="1" value="440">
+    </label>
+    <label id="row-freq2">Frekuensi kedua / tujuan / modulator <span class="val" id="val-freq2"></span>
+      <input type="range" id="in-freq2" min="20" max="8000" step="1" value="880">
+    </label>
+    <label>Amplitudo <span class="val" id="val-amp"></span>
+      <input type="range" id="in-amp" min="0" max="1.2" step="0.01" value="0.7">
+    </label>
+    <label id="row-amp2">Amplitudo nada kedua <span class="val" id="val-amp2"></span>
+      <input type="range" id="in-amp2" min="0" max="1" step="0.01" value="0.35">
+    </label>
+    <label>Level noise <span class="val" id="val-noise"></span>
+      <input type="range" id="in-noise" min="0" max="0.6" step="0.01" value="0.03">
+    </label>
+
+    <div class="grid2">
+      <label>Sample rate
+        <select id="in-sr">
+          <option value="8000">8 kHz (telepon)</option>
+          <option value="16000">16 kHz</option>
+          <option value="22050">22,05 kHz</option>
+          <option value="44100">44,1 kHz (CD)</option>
+        </select>
+      </label>
+      <label>Durasi
+        <select id="in-dur">
+          <option value="0.1">0,10 detik</option>
+          <option value="0.25" selected>0,25 detik</option>
+          <option value="0.5">0,50 detik</option>
+          <option value="1">1 detik</option>
+        </select>
+      </label>
+    </div>
+    <label>Jendela FFT
+      <select id="in-window">
+        <option value="hann" selected>Hann (seimbang)</option>
+        <option value="hamming">Hamming</option>
+        <option value="blackman">Blackman (bocor paling kecil)</option>
+        <option value="rect">Rectangular (tanpa jendela)</option>
+      </select>
+    </label>
+
+    <h2>Filter</h2>
+    <label>Jenis filter
+      <select id="in-filter">
+        <option value="none">Tanpa filter</option>
+        <option value="fir-lowpass">FIR lowpass (windowed-sinc)</option>
+        <option value="fir-highpass">FIR highpass (inversi spektral)</option>
+        <option value="biquad-lowpass">Biquad lowpass (RBJ)</option>
+        <option value="biquad-highpass">Biquad highpass (RBJ)</option>
+        <option value="biquad-bandpass">Biquad bandpass (RBJ)</option>
+        <option value="moving-average">Moving average</option>
+      </select>
+    </label>
+    <label id="row-cutoff">Frekuensi cutoff <span class="val" id="val-cutoff"></span>
+      <input type="range" id="in-cutoff" min="50" max="6000" step="10" value="900">
+    </label>
+    <label id="row-taps">Jumlah tap FIR <span class="val" id="val-taps"></span>
+      <input type="range" id="in-taps" min="5" max="255" step="2" value="63">
+    </label>
+    <label id="row-q">Faktor Q biquad <span class="val" id="val-q"></span>
+      <input type="range" id="in-q" min="0.3" max="8" step="0.01" value="0.71">
+    </label>
+    <label class="check"><input type="checkbox" id="in-overlay" checked> Tampilkan sinyal asli sebagai bayangan di waveform</label>
+
+    <h2>Impor sampel CSV</h2>
+    <p class="hint">Punya data sensor/rekaman sebagai CSV? Muat di sini — kolom terakhir dipakai sebagai nilai, pemisah <code>;</code> berarti desimal koma.</p>
+    <label class="btn file-btn">Pilih file CSV
+      <input type="file" id="in-csv-file" accept=".csv,.txt" hidden>
+    </label>
+    <button id="btn-clear-import" class="btn ghost" type="button" hidden>Kembali ke generator</button>
+    <p class="hint" id="import-info" role="status"></p>
+  </aside>
+
+  <section class="stage">
+    <div id="metrics" class="metrics" aria-label="Metrik sinyal"></div>
+
+    <div class="panel">
+      <div class="panel-head"><h2>Bentuk gelombang</h2><span class="hint" id="wave-info"></span></div>
+      <canvas id="cv-wave" height="190"></canvas>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h2>Spektrum frekuensi (FFT)</h2><span class="hint" id="spec-info"></span></div>
+      <canvas id="cv-spec" height="220"></canvas>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h2>Spektrogram (STFT)</h2><span class="hint">waktu →, frekuensi ↑, terang = kuat</span></div>
+      <canvas id="cv-spectro" height="200"></canvas>
+    </div>
+
+    <div class="two-col">
+      <div class="panel">
+        <h2>Puncak spektrum terdeteksi</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Frekuensi</th><th>Amplitudo</th><th>dBFS</th><th>Fase</th></tr></thead>
+            <tbody id="peaks-body"></tbody>
+          </table>
+        </div>
+        <p class="hint" id="peaks-empty" hidden>Tidak ada puncak di atas lantai −60 dB dari komponen terkuat.</p>
+      </div>
+      <div class="panel">
+        <h2>Insight otomatis</h2>
+        <ul id="insights" class="insights"></ul>
+        <h3>Harmonik terhadap fundamental</h3>
+        <div id="harmonics" class="harmonics"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Eksperimen tersimpan</h2>
+        <div class="row-actions">
+          <button id="btn-export-json" class="btn small" type="button">Ekspor JSON</button>
+          <label class="btn small file-btn">Impor JSON
+            <input type="file" id="in-json-file" accept=".json" hidden>
+          </label>
+        </div>
+      </div>
+      <form id="save-form" class="save-row">
+        <input type="text" id="in-exp-name" placeholder="Nama eksperimen, mis. Uji filter sensor getar" maxlength="80" required>
+        <button class="btn primary" type="submit">Simpan pengaturan ini</button>
+      </form>
+      <div class="save-row">
+        <input type="search" id="in-search" placeholder="Cari eksperimen…">
+        <select id="in-filter-type" aria-label="Filter jenis gelombang">
+          <option value="">Semua jenis</option>
+        </select>
+        <select id="in-sort" aria-label="Urutan">
+          <option value="newest">Terbaru</option>
+          <option value="name">Nama A–Z</option>
+          <option value="freq">Frekuensi utama</option>
+        </select>
+      </div>
+      <ul id="exp-list" class="exp-list"></ul>
+      <p class="hint" id="exp-empty">Belum ada eksperimen tersimpan. Atur sinyal di panel kiri, beri nama, lalu simpan — tersimpan di localStorage browser ini.</p>
+      <p class="hint" id="exp-status" role="status"></p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>SinyalKu berjalan 100% offline. FFT radix-2, FIR windowed-sinc, dan biquad RBJ ditulis dari nol di <code>assets/dsp.js</code> dan diuji dengan <code>node --test</code>.</p>
+</footer>
+
+<script src="assets/dsp.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
