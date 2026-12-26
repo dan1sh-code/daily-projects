@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SirkuitKu — Simulator Rangkaian Listrik DC &amp; Lab Analisis Nodal</title>
+<meta name="description" content="Simulator rangkaian DC offline dengan Modified Nodal Analysis: tegangan node, arus cabang, daya, peringatan, dan insight otomatis.">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div>
+    <h1>SirkuitKu</h1>
+    <p>Simulator Rangkaian Listrik DC &amp; Lab Analisis Nodal — offline, tanpa API key.</p>
+  </div>
+  <div class="top-actions">
+    <button id="undoBtn" type="button" disabled>Kembali ke rangkaian sebelumnya</button>
+    <button id="exportJsonBtn" type="button">Ekspor JSON</button>
+    <button id="exportCsvBtn" type="button">Ekspor laporan CSV</button>
+    <label class="file-btn">Impor JSON
+      <input id="importFile" type="file" accept="application/json,.json" hidden>
+    </label>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="panel schematic-panel" aria-labelledby="schematicTitle">
+    <div class="panel-head">
+      <h2 id="schematicTitle">Skematik</h2>
+      <span id="circuitNameLabel" class="muted"></span>
+    </div>
+    <div id="schematic" class="schematic" role="img" aria-label="Skematik rangkaian"></div>
+    <div id="statusBox" class="status" role="status"></div>
+    <div class="summary-grid" id="summaryGrid"></div>
+    <h3>Peringatan</h3>
+    <ul id="warningList" class="warning-list"></ul>
+    <h3>Insight otomatis</h3>
+    <ul id="insightList" class="insight-list"></ul>
+    <h3>Daya per komponen</h3>
+    <div id="powerChart" class="power-chart"></div>
+  </section>
+
+  <div class="side">
+    <section class="panel" aria-labelledby="presetTitle">
+      <h2 id="presetTitle">Preset siap pakai</h2>
+      <div id="presetList" class="preset-list"></div>
+    </section>
+
+    <section class="panel" aria-labelledby="editorTitle">
+      <h2 id="editorTitle">Komponen</h2>
+      <form id="componentForm" class="form">
+        <input type="hidden" id="fieldId">
+        <label>Nama <input id="fieldName" required maxlength="40" placeholder="mis. R1"></label>
+        <label>Tipe
+          <select id="fieldType">
+            <option value="voltage">Sumber tegangan (V)</option>
+            <option value="current">Sumber arus (A)</option>
+            <option value="resistor" selected>Resistor (Ω)</option>
+            <option value="led">LED</option>
+            <option value="switch">Saklar</option>
+          </select>
+        </label>
+        <label>Node asal <input id="fieldFrom" required maxlength="20" placeholder="VCC"></label>
+        <label>Node tujuan <input id="fieldTo" required maxlength="20" placeholder="GND"></label>
+        <label id="valueWrap">Nilai <input id="fieldValue" type="number" step="any" value="1000">
+          <small id="valueHint">Resistansi dalam Ω.</small></label>
+        <label id="ratingWrap">Rating daya resistor (W)
+          <input id="fieldRating" type="number" step="any" min="0" value="0.25"></label>
+        <label id="vfWrap">Tegangan maju LED Vf (V)
+          <input id="fieldVf" type="number" step="any" min="0" value="2"></label>
+        <label id="rdWrap">Resistansi dinamis LED (Ω)
+          <input id="fieldRd" type="number" step="any" min="0" value="10"></label>
+        <label id="closedWrap" class="check"><input id="fieldClosed" type="checkbox" checked> Saklar tertutup</label>
+        <label class="check"><input id="fieldEnabled" type="checkbox" checked> Komponen aktif</label>
+        <div class="form-actions">
+          <button type="submit" id="saveComponentBtn">Tambah komponen</button>
+          <button type="button" id="cancelEditBtn" hidden>Batal edit</button>
+        </div>
+        <p class="muted small">Node <strong>GND</strong> adalah referensi 0 V dan wajib ada. Arus positif berarti mengalir dari node asal ke node tujuan.</p>
+      </form>
+
+      <div class="filters">
+        <input id="searchInput" type="search" placeholder="Cari komponen atau node...">
+        <select id="typeFilter" aria-label="Filter tipe">
+          <option value="">Semua tipe</option>
+          <option value="voltage">Sumber tegangan</option>
+          <option value="current">Sumber arus</option>
+          <option value="resistor">Resistor</option>
+          <option value="led">LED</option>
+          <option value="switch">Saklar</option>
+        </select>
+      </div>
+      <div id="componentList" class="component-list"></div>
+    </section>
+
+    <section class="panel" aria-labelledby="savedTitle">
+      <h2 id="savedTitle">Koleksi tersimpan (localStorage)</h2>
+      <div class="save-row">
+        <input id="saveName" maxlength="60" placeholder="Nama rangkaian">
+        <button id="saveCircuitBtn" type="button">Simpan</button>
+      </div>
+      <input id="savedSearch" type="search" placeholder="Cari rangkaian tersimpan...">
+      <div id="savedList" class="saved-list"></div>
+    </section>
+  </div>
+
+  <section class="panel results-panel" aria-labelledby="resultsTitle">
+    <h2 id="resultsTitle">Hasil analisis</h2>
+    <h3>Tegangan node</h3>
+    <div class="table-wrap">
+      <table id="nodeTable">
+        <thead><tr>
+          <th data-sort="node">Node</th><th data-sort="voltage">Tegangan</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <h3>Arus &amp; daya komponen</h3>
+    <p class="muted small">Klik judul kolom untuk mengurutkan. Daya serap negatif berarti komponen menyuplai daya.</p>
+    <div class="table-wrap">
+      <table id="componentTable">
+        <thead><tr>
+          <th data-sort="name">Nama</th><th data-sort="type">Tipe</th>
+          <th data-sort="from">Asal → Tujuan</th><th data-sort="voltage">Tegangan</th>
+          <th data-sort="current">Arus</th><th data-sort="power">Daya serap</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <p>SirkuitKu menyelesaikan rangkaian dengan Modified Nodal Analysis (MNA) dan eliminasi Gauss berpivot parsial. Semua perhitungan berjalan lokal di peramban.</p>
+</footer>
+
+<script src="assets/circuit.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
