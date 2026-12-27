@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CaturKu — Engine Catur &amp; Puzzle Mate</title>
+<meta name="description" content="Main catur melawan engine minimax alpha-beta buatan sendiri, mode dua pemain, dan puzzle mate paksa yang diverifikasi solver eksak. Offline, tanpa dependensi.">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-icon" aria-hidden="true">♞</span>
+    <div>
+      <h1>CaturKu</h1>
+      <p>Engine catur dari nol: generator langkah legal, minimax alpha-beta, puzzle mate paksa.</p>
+    </div>
+  </div>
+  <div class="stats" id="stats" aria-label="Statistik permainan"></div>
+</header>
+
+<main class="layout">
+  <section class="board-column">
+    <div class="player-row" id="top-player"></div>
+    <div class="board-wrap">
+      <div class="eval-bar" title="Evaluasi posisi (Putih di bawah)">
+        <div class="eval-fill" id="eval-fill"></div>
+        <span class="eval-label" id="eval-label">0.00</span>
+      </div>
+      <div class="board" id="board" role="grid" aria-label="Papan catur"></div>
+    </div>
+    <div class="player-row" id="bottom-player"></div>
+    <p class="status" id="status" role="status"></p>
+    <div class="board-actions">
+      <button id="btn-new" type="button">↺ Permainan baru</button>
+      <button id="btn-undo" type="button">↩ Urungkan</button>
+      <button id="btn-flip" type="button">⇅ Balik papan</button>
+      <button id="btn-hint" type="button">💡 Petunjuk engine</button>
+    </div>
+  </section>
+
+  <aside class="panel">
+    <section class="card">
+      <h2>Mode permainan</h2>
+      <div class="segmented" id="mode-tabs" role="tablist">
+        <button type="button" data-mode="ai" class="active">Lawan Engine</button>
+        <button type="button" data-mode="2p">Dua Pemain</button>
+        <button type="button" data-mode="puzzle">Puzzle Mate</button>
+      </div>
+
+      <div id="ai-options">
+        <label class="field">Kamu bermain sebagai
+          <select id="player-color">
+            <option value="w">Putih</option>
+            <option value="b">Hitam</option>
+          </select>
+        </label>
+        <label class="field">Kekuatan engine
+          <select id="difficulty">
+            <option value="mudah">Mudah — kedalaman 1, kadang blunder</option>
+            <option value="sedang" selected>Sedang — kedalaman 2 + quiescence</option>
+            <option value="sulit">Sulit — kedalaman 3 + quiescence</option>
+          </select>
+        </label>
+        <p class="muted" id="engine-info">Engine: negamax alpha-beta, pengurutan MVV-LVA, piece-square tables.</p>
+      </div>
+
+      <div id="puzzle-options" hidden>
+        <label class="field">Pilih puzzle
+          <select id="puzzle-select"></select>
+        </label>
+        <p class="muted" id="puzzle-hint"></p>
+        <div class="row">
+          <button id="btn-puzzle-reset" type="button">Ulangi puzzle</button>
+          <button id="btn-puzzle-solution" type="button">Lihat solusi</button>
+        </div>
+        <p class="muted">Langkahmu diperiksa solver eksak: hanya langkah yang tetap memaksa mate yang diterima. Lawan membalas dengan pertahanan paling alot.</p>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Langkah <span class="muted" id="move-count"></span></h2>
+      <ol class="moves" id="moves"></ol>
+      <p class="muted" id="moves-empty">Belum ada langkah. Klik bidak untuk melihat langkah legalnya.</p>
+    </section>
+
+    <section class="card">
+      <h2>Posisi (FEN)</h2>
+      <textarea id="fen" rows="2" spellcheck="false" aria-label="FEN posisi saat ini"></textarea>
+      <div class="row">
+        <button id="btn-fen-load" type="button">Muat FEN</button>
+        <button id="btn-fen-copy" type="button">Salin FEN</button>
+        <button id="btn-pgn-copy" type="button">Salin PGN</button>
+      </div>
+      <p class="error" id="fen-error" role="alert"></p>
+    </section>
+
+    <section class="card">
+      <h2>Cara kerja engine</h2>
+      <ul class="how">
+        <li><strong>Generator legal penuh</strong> — rokade (termasuk larangan lewat petak diserang), en passant (termasuk pin en-passant), promosi, skak/skakmat/stalemate, aturan 50 langkah, materi tidak cukup.</li>
+        <li><strong>Perft terverifikasi</strong> — posisi awal kedalaman 3 = 8.902 daun; posisi Kiwipete kedalaman 3 = 97.862, persis angka referensi.</li>
+        <li><strong>Pencarian</strong> — negamax + alpha-beta pruning + quiescence search (hanya tangkapan) agar tidak tertipu horizon effect, pengurutan MVV-LVA.</li>
+        <li><strong>Evaluasi</strong> — materi + piece-square tables, tabel raja diinterpolasi menurut fase permainan.</li>
+        <li><strong>Puzzle</strong> — solver mate eksak memeriksa semua balasan lawan; bukan heuristik.</li>
+      </ul>
+    </section>
+  </aside>
+</main>
+
+<div class="modal-backdrop" id="promo-modal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-label="Pilih promosi">
+    <h2>Promosi pion menjadi</h2>
+    <div class="promo-choices" id="promo-choices"></div>
+  </div>
+</div>
+
+<footer>
+  <p>CaturKu — offline, tanpa API key, tanpa dependensi. Statistik tersimpan di localStorage perambanmu.</p>
+</footer>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
