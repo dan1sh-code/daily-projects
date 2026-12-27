@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OtomataKu — Lab Regex &amp; Automata</title>
+  <meta name="description" content="Ubah regex menjadi epsilon-NFA, DFA, dan DFA minimal; simulasikan langkah demi langkah, analisis bahasanya, dan cek ekuivalensi dua regex.">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">q₀</span>
+        <div>
+          <h1>OtomataKu</h1>
+          <p>Lab Regex &amp; Automata — regex → ε-NFA → DFA → DFA minimal</p>
+        </div>
+      </div>
+      <details class="syntax-help">
+        <summary>Sintaks regex</summary>
+        <ul>
+          <li><code>a</code> literal, <code>ab</code> konkatenasi, <code>a|b</code> alternasi, <code>(ab)</code> grup</li>
+          <li><code>a*</code> <code>a+</code> <code>a?</code> <code>a{2}</code> <code>a{2,}</code> <code>a{2,5}</code> (maks 20)</li>
+          <li><code>[abc]</code> <code>[a-z]</code> <code>[^a-z]</code> kelas karakter (negasi atas a–z, 0–9, _)</li>
+          <li><code>\d</code> digit, <code>\w</code> huruf/digit/underscore, <code>\s</code> spasi, <code>\.</code> titik literal</li>
+          <li><code>.</code> satu karakter dari a–z atau 0–9</li>
+          <li><code>^</code> di awal dan <code>$</code> di akhir ditoleransi; regex kosong hanya menerima string kosong</li>
+        </ul>
+      </details>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="panel panel-input" aria-labelledby="judul-regex">
+      <h2 id="judul-regex">1. Pola regex</h2>
+      <label class="field-label" for="regex-input">Regex utama</label>
+      <input id="regex-input" class="mono-input big" type="text" value="(a|b)*abb"
+             spellcheck="false" autocomplete="off" aria-describedby="regex-error">
+      <p id="regex-error" class="error-text" role="alert" hidden></p>
+      <p id="regex-ok" class="ok-text"></p>
+
+      <h3>Preset contoh</h3>
+      <div id="preset-list" class="chip-row"></div>
+
+      <h3>Mesin tersimpan</h3>
+      <div class="inline-form">
+        <input id="machine-name" type="text" placeholder="Nama mesin, mis. Identifier">
+        <button id="machine-save" type="button">Simpan pola ini</button>
+      </div>
+      <ul id="machine-list" class="item-list"></ul>
+      <p id="machine-empty" class="empty-note">Belum ada mesin tersimpan. Simpan pola favoritmu, tersimpan di browser (localStorage).</p>
+    </section>
+
+    <section class="panel panel-graph" aria-labelledby="judul-graf">
+      <div class="panel-head">
+        <h2 id="judul-graf">2. Graf automata</h2>
+        <div class="zoom-controls" role="group" aria-label="Zoom graf">
+          <button id="zoom-out" type="button" title="Perkecil">−</button>
+          <button id="zoom-reset" type="button" title="Atur ulang zoom">100%</button>
+          <button id="zoom-in" type="button" title="Perbesar">+</button>
+        </div>
+      </div>
+      <div class="tabs" role="tablist" aria-label="Jenis automata">
+        <button type="button" role="tab" data-tab="nfa" aria-selected="false">ε-NFA (Thompson)</button>
+        <button type="button" role="tab" data-tab="dfa" aria-selected="true" class="active">DFA (subset)</button>
+        <button type="button" role="tab" data-tab="min" aria-selected="false">DFA minimal</button>
+      </div>
+      <label class="check-row">
+        <input id="show-dead" type="checkbox">
+        Tampilkan dead state (DFA lengkap / complete)
+      </label>
+      <div id="graph-container" class="graph-container" aria-live="polite"></div>
+      <p class="legend">
+        <span class="legend-swatch accept"></span> lingkaran ganda = accept state
+        <span class="legend-swatch active"></span> kuning = state aktif saat simulasi
+        <span class="legend-swatch dead"></span> abu-abu = dead state
+      </p>
+    </section>
+
+    <section class="panel panel-sim" aria-labelledby="judul-sim">
+      <h2 id="judul-sim">3. Simulasi input</h2>
+      <label class="field-label" for="sim-input">String yang diuji</label>
+      <div class="inline-form">
+        <input id="sim-input" class="mono-input" type="text" value="ababb" spellcheck="false" autocomplete="off">
+      </div>
+      <div class="button-row">
+        <button id="sim-play" type="button" class="primary">▶ Putar</button>
+        <button id="sim-step" type="button">Langkah ›</button>
+        <button id="sim-reset" type="button">↺ Ulangi</button>
+      </div>
+      <p id="sim-status" class="sim-status">Tekan Putar atau Langkah untuk menjalankan simulasi pada tab aktif.</p>
+      <ol id="sim-trace" class="trace-list"></ol>
+      <p id="sim-verdict" class="verdict" hidden></p>
+    </section>
+
+    <section class="panel panel-analysis" aria-labelledby="judul-analisis">
+      <h2 id="judul-analisis">4. Analisis bahasa</h2>
+      <div id="stats-grid" class="stats-grid"></div>
+      <dl id="analysis-list" class="analysis-list"></dl>
+      <h3>Enumerasi string diterima</h3>
+      <div class="inline-form">
+        <label for="enum-length">Panjang maks</label>
+        <input id="enum-length" type="number" min="0" max="10" value="5">
+        <button id="enum-run" type="button">Enumerasi</button>
+      </div>
+      <p id="enum-result" class="enum-result">Belum dijalankan.</p>
+    </section>
+
+    <section class="panel panel-equiv" aria-labelledby="judul-equiv">
+      <h2 id="judul-equiv">5. Ekuivalensi dua regex</h2>
+      <label class="field-label" for="regex-b-input">Regex pembanding</label>
+      <input id="regex-b-input" class="mono-input" type="text" value="(a|b)*ab+b"
+             spellcheck="false" autocomplete="off">
+      <div class="button-row">
+        <button id="equiv-run" type="button" class="primary">Cek ekuivalensi</button>
+        <button id="equiv-use" type="button" hidden>Pakai string pembeda di simulasi</button>
+      </div>
+      <p id="equiv-result" class="equiv-result">Membandingkan regex utama dengan regex pembanding memakai product BFS pada DFA lengkap.</p>
+    </section>
+
+    <section class="panel panel-tests" aria-labelledby="judul-suite">
+      <h2 id="judul-suite">6. Suite uji</h2>
+      <p class="panel-note">Kasus uji dijalankan terhadap regex utama dan tersimpan di localStorage.</p>
+      <form id="test-form" class="test-form">
+        <input id="test-input" class="mono-input" type="text" placeholder="String uji (boleh kosong)" spellcheck="false" autocomplete="off">
+        <select id="test-expect" aria-label="Ekspektasi">
+          <option value="accept">Harus diterima</option>
+          <option value="reject">Harus ditolak</option>
+        </select>
+        <button id="test-submit" type="submit">Tambah kasus</button>
+        <button id="test-cancel-edit" type="button" hidden>Batal edit</button>
+      </form>
+      <ul id="test-list" class="item-list"></ul>
+      <p id="test-empty" class="empty-note" hidden>Suite kosong. Tambahkan kasus uji pertamamu di atas.</p>
+      <div class="button-row">
+        <button id="test-run" type="button" class="primary">Jalankan semua</button>
+        <button id="export-json" type="button">Ekspor JSON</button>
+        <label class="file-button">
+          Impor JSON
+          <input id="import-json" type="file" accept="application/json,.json" hidden>
+        </label>
+      </div>
+      <p id="test-summary" class="test-summary" role="status"></p>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <p>OtomataKu berjalan sepenuhnya di browser — tanpa server, tanpa API key. Titik <code>.</code> berarti satu karakter a–z/0–9; negasi kelas dihitung atas semesta a–z, 0–9, dan _.</p>
+  </footer>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
