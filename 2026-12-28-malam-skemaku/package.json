@@ -1,0 +1,10 @@
+{
+  "description": "Lab normalisasi basis data offline: closure, candidate key, minimal cover, 2NF/3NF/BCNF, sintesis 3NF, dekomposisi BCNF, chase lossless-join, dependency preservation.",
+  "license": "MIT",
+  "name": "skemaku",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/schema.test.js"
+  },
+  "version": "1.0.0"
+}

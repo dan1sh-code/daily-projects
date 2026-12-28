@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SkemaKu — Lab Normalisasi Basis Data</title>
+<meta name="description" content="Analisis skema relasi: closure, candidate key, minimal cover, 2NF/3NF/BCNF, sintesis 3NF, dekomposisi BCNF, chase lossless-join, dependency preservation. Offline, tanpa server.">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo" aria-hidden="true">▦</div>
+    <div>
+      <h1>SkemaKu</h1>
+      <p>Lab normalisasi basis data — closure, kunci, 2NF/3NF/BCNF, dekomposisi &amp; chase test</p>
+    </div>
+  </div>
+  <div class="top-actions">
+    <button id="btn-export-json" type="button">Ekspor JSON</button>
+    <button id="btn-export-md" type="button">Laporan .md</button>
+    <label class="file-btn">Impor JSON<input id="file-import" type="file" accept=".json,application/json" hidden></label>
+  </div>
+</header>
+
+<main class="layout">
+  <!-- ===== Kolom editor ===== -->
+  <section class="col editor" aria-label="Editor skema">
+    <div class="card">
+      <h2>1 · Skema relasi</h2>
+      <label class="field"><span>Nama skema</span>
+        <input id="inp-name" type="text" placeholder="mis. Nilai Kuliah">
+      </label>
+      <label class="field"><span>Atribut (pisahkan koma)</span>
+        <textarea id="inp-attrs" rows="2" spellcheck="false" placeholder="nim, nama_mhs, kode_mk, nilai"></textarea>
+      </label>
+      <div id="attr-chips" class="chips" aria-live="polite"></div>
+      <p class="hint">Maksimal 16 atribut. Atribut diasumsikan atomik (1NF). Nama boleh memakai huruf, angka, dan <code>_</code>.</p>
+      <div class="preset-row">
+        <span class="hint">Preset:</span>
+        <div id="preset-list" class="preset-list"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>2 · Dependensi fungsional (FD)</h2>
+      <form id="fd-form" class="fd-form">
+        <input id="fd-lhs" type="text" placeholder="kiri: nim, kode_mk" spellcheck="false" autocomplete="off">
+        <span class="arrow" aria-hidden="true">→</span>
+        <input id="fd-rhs" type="text" placeholder="kanan: nilai" spellcheck="false" autocomplete="off">
+        <button id="fd-submit" type="submit">Tambah</button>
+        <button id="fd-cancel" type="button" hidden>Batal</button>
+      </form>
+      <p class="hint">Atau tempel banyak FD sekaligus, satu per baris:</p>
+      <textarea id="fd-bulk" rows="3" spellcheck="false" placeholder="nim -> nama_mhs&#10;kode_mk -> nama_mk, dosen&#10;nim, kode_mk -> nilai"></textarea>
+      <div class="row">
+        <button id="btn-bulk-replace" type="button">Pakai sebagai FD (ganti)</button>
+        <button id="btn-bulk-add" type="button" class="ghost">Tambahkan</button>
+      </div>
+      <div id="fd-errors" class="errors" role="alert"></div>
+      <ul id="fd-list" class="fd-list"></ul>
+      <p id="fd-empty" class="empty" hidden>Belum ada FD. Tanpa FD, satu-satunya candidate key adalah semua atribut — tambahkan FD di atas atau pilih preset.</p>
+    </div>
+
+    <div class="card">
+      <h2>3 · Koleksi skema tersimpan</h2>
+      <div class="row">
+        <input id="saved-search" type="search" placeholder="Cari skema tersimpan…" aria-label="Cari skema tersimpan">
+        <button id="btn-save" type="button">Simpan skema ini</button>
+      </div>
+      <ul id="saved-list" class="saved-list"></ul>
+      <p id="saved-empty" class="empty" hidden>Belum ada skema tersimpan. Skema aktif otomatis tersimpan di browser (localStorage).</p>
+    </div>
+  </section>
+
+  <!-- ===== Kolom hasil ===== -->
+  <section class="col results" aria-label="Hasil analisis">
+    <div id="fatal" class="card fatal" hidden></div>
+
+    <div class="stat-grid" id="stat-grid">
+      <div class="stat"><span class="stat-num" id="st-nf">—</span><span class="stat-label">Bentuk normal tertinggi</span></div>
+      <div class="stat"><span class="stat-num" id="st-score">—</span><span class="stat-label">Skor kesehatan /100</span></div>
+      <div class="stat"><span class="stat-num" id="st-keys">—</span><span class="stat-label">Candidate key</span></div>
+      <div class="stat"><span class="stat-num" id="st-fds">—</span><span class="stat-label">FD (minimal cover)</span></div>
+    </div>
+
+    <div class="card">
+      <h2>Kunci &amp; atribut</h2>
+      <div id="keys-box"></div>
+      <div class="two-col">
+        <div><h3>Prima</h3><div id="prime-chips" class="chips"></div></div>
+        <div><h3>Non-prima</h3><div id="nonprime-chips" class="chips"></div></div>
+      </div>
+      <h3>Minimal cover</h3>
+      <ul id="cover-list" class="mono-list"></ul>
+    </div>
+
+    <div class="card">
+      <h2>Graf dependensi</h2>
+      <p class="hint">Panah dari determinan ke atribut yang ditentukan (dari minimal cover). Atribut prima berwarna teal, non-prima amber.</p>
+      <div id="graph-box" class="graph-box"></div>
+    </div>
+
+    <div class="card">
+      <h2>Penjelajah closure X<sup>+</sup></h2>
+      <p class="hint">Centang himpunan awal X, lihat closure dan FD mana saja yang menembak berurutan.</p>
+      <div id="closure-picker" class="chips picker"></div>
+      <div id="closure-result"></div>
+    </div>
+
+    <div class="card">
+      <h2>Diagnosis bentuk normal</h2>
+      <div id="nf-cards" class="nf-grid"></div>
+      <h3>Insight</h3>
+      <ul id="insight-list" class="insight-list"></ul>
+    </div>
+
+    <div class="card">
+      <h2>Sintesis 3NF</h2>
+      <p class="hint">Dari minimal cover, ditambah relasi kunci bila perlu. Selalu lossless-join &amp; dependency-preserving — dibuktikan chase di bawah.</p>
+      <div id="synth-relations" class="rel-grid"></div>
+      <div id="synth-verdict" class="verdict"></div>
+    </div>
+
+    <div class="card">
+      <h2>Dekomposisi BCNF</h2>
+      <p class="hint">Memecah relasi pada pelanggaran BCNF secara rekursif (memakai FD terproyeksi). Lossless, tetapi bisa kehilangan FD.</p>
+      <ol id="bcnf-steps" class="steps"></ol>
+      <div id="bcnf-relations" class="rel-grid"></div>
+      <div id="bcnf-verdict" class="verdict"></div>
+      <h3>Dependency preservation (BCNF)</h3>
+      <ul id="bcnf-preservation" class="mono-list"></ul>
+    </div>
+
+    <div class="card">
+      <h2>Chase test — tableau akhir</h2>
+      <div class="row">
+        <button id="chase-synth" type="button" class="toggle active">Sintesis 3NF</button>
+        <button id="chase-bcnf" type="button" class="toggle">Dekomposisi BCNF</button>
+      </div>
+      <p class="hint">Baris = relasi hasil dekomposisi. Sel berisi nama atribut berarti simbol distinguished; <code>b·x</code> berarti nondistinguished. Lossless-join terbukti bila ada baris yang seluruhnya distinguished.</p>
+      <div id="chase-box" class="table-wrap"></div>
+      <div id="chase-verdict" class="verdict"></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>SkemaKu berjalan 100% offline di browser — data hanya di localStorage perangkatmu. Dibuat sebagai project harian <a href="https://github.com/dan1sh-code/daily-projects">dan1sh-code/daily-projects</a>.</p>
+</footer>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="js/schema.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
