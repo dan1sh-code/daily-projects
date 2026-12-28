@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StatistikKu — Lab Statistik & Uji Hipotesis</title>
+<meta name="description" content="Analisis data offline: statistik deskriptif, histogram, boxplot, korelasi, regresi, uji t, ANOVA, dan chi-square — semua dihitung dari nol di browser.">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div>
+    <h1>📊 StatistikKu</h1>
+    <p>Lab statistik &amp; uji hipotesis — tempel data, dapat jawaban. Offline, tanpa server, data tidak ke mana-mana.</p>
+  </div>
+  <div class="top-actions">
+    <button id="btn-sample" class="btn ghost">Muat contoh</button>
+    <button id="btn-export-all" class="btn ghost">Ekspor JSON</button>
+    <label class="btn ghost file-btn">Impor JSON<input id="file-import" type="file" accept=".json,application/json" hidden></label>
+  </div>
+</header>
+
+<main class="layout">
+  <aside class="panel" id="dataset-panel">
+    <h2>Dataset</h2>
+    <div class="row">
+      <input id="search" type="search" placeholder="Cari dataset…" aria-label="Cari dataset">
+      <button id="btn-new" class="btn primary">+ Baru</button>
+    </div>
+    <ul id="dataset-list" class="dataset-list"></ul>
+    <p class="hint">Dataset tersimpan otomatis di browser (localStorage). Klik untuk membuka, ikon untuk menggandakan/menghapus.</p>
+
+    <h3>Impor CSV</h3>
+    <p class="hint">Tempel CSV (koma atau titik-koma, desimal koma diterima) — tiap kolom numerik jadi dataset.</p>
+    <textarea id="csv-input" rows="4" placeholder="nilai_a;nilai_b&#10;78;82&#10;85;90"></textarea>
+    <button id="btn-csv" class="btn">Impor sebagai dataset</button>
+    <p id="csv-msg" class="msg" role="status"></p>
+  </aside>
+
+  <section class="content">
+    <div class="panel" id="editor-panel">
+      <div class="row spread">
+        <input id="ds-name" class="title-input" aria-label="Nama dataset">
+        <span id="ds-meta" class="badge"></span>
+      </div>
+      <label class="label" for="ds-data">Data (pisahkan dengan spasi, koma, titik-koma, atau baris baru; desimal koma seperti <code>7,5</code> diterima)</label>
+      <textarea id="ds-data" rows="4" spellcheck="false"></textarea>
+      <div class="row wrap">
+        <button id="btn-add-random" class="btn ghost">🎲 Tambah 30 data normal acak</button>
+        <button id="btn-sort" class="btn ghost">Urutkan data</button>
+        <button id="btn-dedup" class="btn ghost">Hapus duplikat</button>
+        <button id="btn-download-csv" class="btn ghost">Unduh CSV</button>
+        <span id="data-msg" class="msg" role="status"></span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Statistik deskriptif</h2>
+      <div id="desc-grid" class="stat-grid"></div>
+      <div id="desc-insight" class="insight"></div>
+      <h3>Histogram</h3>
+      <canvas id="chart-hist" class="chart"></canvas>
+      <div class="row wrap">
+        <label>Jumlah bin <input id="bins" type="number" min="0" max="30" value="0" class="num"> <span class="hint">(0 = otomatis Freedman–Diaconis)</span></label>
+        <label class="check"><input id="show-normal" type="checkbox" checked> Tampilkan kurva normal</label>
+      </div>
+      <h3>Boxplot semua dataset</h3>
+      <canvas id="chart-box" class="chart"></canvas>
+    </div>
+
+    <div class="panel">
+      <h2>Uji hipotesis</h2>
+      <div class="row wrap">
+        <label>Jenis uji
+          <select id="test-kind">
+            <option value="one">Uji t satu sampel (vs μ₀)</option>
+            <option value="welch">Uji t Welch dua sampel independen</option>
+            <option value="paired">Uji t berpasangan (sebelum–sesudah)</option>
+            <option value="anova">ANOVA satu arah (semua dataset)</option>
+            <option value="chi">Chi-square independensi (tabel kontingensi)</option>
+          </select>
+        </label>
+        <label id="wrap-mu0">μ₀ <input id="mu0" type="number" step="any" value="75" class="num"></label>
+        <label id="wrap-other" hidden>Dataset pembanding <select id="other-ds"></select></label>
+        <label>α
+          <select id="alpha">
+            <option value="0.01">0,01</option>
+            <option value="0.05" selected>0,05</option>
+            <option value="0.10">0,10</option>
+          </select>
+        </label>
+        <button id="btn-run-test" class="btn primary">Jalankan uji</button>
+      </div>
+      <div id="wrap-chi" hidden>
+        <label class="label" for="chi-input">Tabel kontingensi — satu baris per baris tabel, angka dipisah spasi/koma</label>
+        <textarea id="chi-input" rows="3" spellcheck="false">42 18
+25 35</textarea>
+      </div>
+      <div id="test-result" class="result" aria-live="polite"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Korelasi &amp; regresi linear</h2>
+      <div class="row wrap">
+        <label>X = dataset aktif</label>
+        <label>Y = <select id="reg-y"></select></label>
+        <button id="btn-run-reg" class="btn primary">Hitung</button>
+      </div>
+      <div id="reg-result" class="result" aria-live="polite"></div>
+      <canvas id="chart-scatter" class="chart"></canvas>
+    </div>
+
+    <div class="panel">
+      <h2>Kalkulator sampel &amp; proporsi</h2>
+      <div class="grid-2">
+        <div>
+          <h3>Ukuran sampel survei</h3>
+          <div class="row wrap">
+            <label>Margin error (%) <input id="ss-margin" type="number" value="5" min="0.1" step="0.1" class="num"></label>
+            <label>Populasi (0 = tak hingga) <input id="ss-pop" type="number" value="0" min="0" class="num"></label>
+            <button id="btn-ss" class="btn">Hitung</button>
+          </div>
+          <p id="ss-result" class="result-inline"></p>
+        </div>
+        <div>
+          <h3>Interval kepercayaan proporsi (Wilson)</h3>
+          <div class="row wrap">
+            <label>Berhasil <input id="wilson-k" type="number" value="64" min="0" class="num"></label>
+            <label>dari n <input id="wilson-n" type="number" value="100" min="1" class="num"></label>
+            <button id="btn-wilson" class="btn">Hitung</button>
+          </div>
+          <p id="wilson-result" class="result-inline"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>StatistikKu menghitung p-value dari nol (fungsi beta &amp; gamma tak-lengkap) — terverifikasi terhadap tabel baku di unit test. Jalankan <code>node --test</code> untuk membuktikannya.</p>
+</footer>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

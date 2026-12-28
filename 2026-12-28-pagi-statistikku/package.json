@@ -1,0 +1,7 @@
+{
+  "name": "statistikku",
+  "version": "1.0.0",
+  "description": "Lab statistik & uji hipotesis offline, tanpa dependensi",
+  "type": "module",
+  "scripts": { "test": "node --test" }
+}
