@@ -1,0 +1,7 @@
+{
+  "name": "kriptoku",
+  "version": "1.0.0",
+  "description": "Lab kriptografi klasik & modern mini offline",
+  "private": true,
+  "scripts": { "test": "node --test" }
+}

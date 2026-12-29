@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KriptoKu — Lab Kriptografi Klasik &amp; Modern Mini</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="hero">
+  <div>
+    <h1>🔐 KriptoKu</h1>
+    <p>Lab kriptografi offline: cipher klasik, pemecah otomatis berbasis analisis frekuensi Bahasa Indonesia, RSA &amp; Diffie–Hellman mini, dan SHA-256 yang ditulis dari nol.</p>
+  </div>
+  <div class="hero-stats" id="heroStats"></div>
+</header>
+
+<main>
+  <section class="card" id="cipherCard">
+    <h2>1 · Cipher Klasik</h2>
+    <div class="row wrap">
+      <label>Algoritma
+        <select id="algo"></select>
+      </label>
+      <label>Kunci <span class="hint" id="keyHint"></span>
+        <input id="key" type="text" value="RAHASIA">
+      </label>
+      <label class="check"><input type="checkbox" id="decrypt"> Dekripsi</label>
+    </div>
+    <div class="grid2">
+      <label>Teks masukan
+        <textarea id="input" rows="6" placeholder="Tulis pesan di sini…"></textarea>
+      </label>
+      <label>Hasil
+        <textarea id="output" rows="6" readonly placeholder="Hasil muncul di sini"></textarea>
+      </label>
+    </div>
+    <div class="row wrap">
+      <button id="btnSample" type="button">Muat teks contoh Indonesia</button>
+      <button id="btnSwap" type="button">⇄ Tukar hasil jadi masukan</button>
+      <button id="btnCopy" type="button">Salin hasil</button>
+      <button id="btnSaveExp" type="button" class="primary">Simpan sebagai eksperimen</button>
+    </div>
+    <p class="error" id="cipherError" role="alert"></p>
+    <div id="playfairSquare" class="square" hidden></div>
+  </section>
+
+  <section class="card">
+    <h2>2 · Analisis Frekuensi &amp; Pemecah Otomatis</h2>
+    <p class="muted">Bahasa tidak acak — huruf <b>A</b> dan <b>N</b> mendominasi Bahasa Indonesia. Pola itu yang membocorkan cipher klasik. Tempel ciphertext di kotak masukan di atas, lalu:</p>
+    <div class="row wrap">
+      <label>Bahasa acuan
+        <select id="lang"><option value="id">Bahasa Indonesia</option><option value="en">English</option></select>
+      </label>
+      <button id="btnCrackCaesar" type="button">Pecahkan Caesar (chi-square)</button>
+      <button id="btnCrackVigenere" type="button" class="primary">Pecahkan Vigenère (IoC + chi-square)</button>
+    </div>
+    <div class="stats" id="freqStats"></div>
+    <div class="freq" id="freqChart" aria-label="Grafik frekuensi huruf"></div>
+    <div id="crackResult"></div>
+  </section>
+
+  <section class="card">
+    <h2>3 · RSA Mini &amp; Kenapa Ukuran Kunci Penting</h2>
+    <div class="row wrap">
+      <label>p (prima) <input id="rsaP" type="number" value="61"></label>
+      <label>q (prima) <input id="rsaQ" type="number" value="53"></label>
+      <label>e (opsional) <input id="rsaE" type="number" placeholder="otomatis"></label>
+      <button id="btnRsaKeys" type="button">Buat kunci</button>
+      <button id="btnRsaRandom" type="button">Acak p,q (3 digit)</button>
+    </div>
+    <div class="stats" id="rsaStats"></div>
+    <div class="grid2">
+      <label>Pesan <textarea id="rsaMsg" rows="3">Halo dari Bandar Lampung!</textarea></label>
+      <label>Ciphertext (blok angka) <textarea id="rsaCipher" rows="3" placeholder="Blok hasil enkripsi…"></textarea></label>
+    </div>
+    <div class="row wrap">
+      <button id="btnRsaEnc" type="button" class="primary">Enkripsi (kunci publik)</button>
+      <button id="btnRsaDec" type="button">Dekripsi (kunci privat)</button>
+      <button id="btnFactor" type="button">⚠ Serang: faktorkan n</button>
+    </div>
+    <p class="error" id="rsaError" role="alert"></p>
+    <div id="rsaResult"></div>
+  </section>
+
+  <section class="card">
+    <h2>4 · Diffie–Hellman: Rahasia Bersama Tanpa Bertemu</h2>
+    <div class="row wrap">
+      <label>p (prima) <input id="dhP" type="number" value="23"></label>
+      <label>g <input id="dhG" type="number" value="5"></label>
+      <label>Rahasia Alice (a) <input id="dhA" type="number" value="6"></label>
+      <label>Rahasia Bob (b) <input id="dhB" type="number" value="15"></label>
+      <button id="btnDh" type="button" class="primary">Jalankan pertukaran</button>
+    </div>
+    <p class="error" id="dhError" role="alert"></p>
+    <div id="dhResult"></div>
+  </section>
+
+  <section class="card">
+    <h2>5 · SHA-256 &amp; Efek Avalanche</h2>
+    <div class="grid2">
+      <label>Teks A <textarea id="hashA" rows="2">halo dunia</textarea></label>
+      <label>Teks B <textarea id="hashB" rows="2">halo dunia!</textarea></label>
+    </div>
+    <div id="hashResult"></div>
+  </section>
+
+  <section class="card">
+    <h2>6 · Koleksi Eksperimen</h2>
+    <div class="row wrap">
+      <input id="search" type="search" placeholder="Cari judul / algoritma / catatan…">
+      <select id="filterAlgo"><option value="">Semua algoritma</option></select>
+      <button id="btnExportJson" type="button">Ekspor JSON</button>
+      <button id="btnExportCsv" type="button">Ekspor CSV</button>
+      <label class="file-btn">Impor JSON <input id="importFile" type="file" accept=".json,application/json" hidden></label>
+    </div>
+    <p class="error" id="expError" role="alert"></p>
+    <div id="expList" class="exp-list"></div>
+  </section>
+</main>
+
+<footer>KriptoKu · semua hitungan lokal di browser, tanpa server &amp; tanpa API key · RSA/DH di sini ukuran mainan untuk belajar — jangan dipakai mengamankan data sungguhan.</footer>
+<script src="js/crypto.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
