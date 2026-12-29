@@ -1,0 +1,7 @@
+{
+  "name": "logikaku",
+  "version": "1.0.0",
+  "description": "Lab logika proposisional & minimisasi Boolean offline",
+  "private": true,
+  "scripts": { "test": "node --test" }
+}
