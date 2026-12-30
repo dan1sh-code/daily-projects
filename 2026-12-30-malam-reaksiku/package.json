@@ -1,0 +1,1 @@
+{"description":"Lab kimia offline: penyetara reaksi eksak, stoikiometri, rumus empiris, kurva titrasi, tabel periodik 118 unsur","license":"MIT","name":"reaksiku","scripts":{"start":"python3 -m http.server 8000","test":"node --test tests/chemistry.test.js"},"type":"module","version":"1.0.0"}

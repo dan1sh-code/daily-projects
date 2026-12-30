@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ReaksiKu — Lab Kimia: Penyetara Reaksi, Stoikiometri &amp; Titrasi</title>
+<meta name="description" content="Lab kimia offline: setarakan reaksi secara eksak, hitung pereaksi pembatas dan rendemen, rumus empiris, kurva titrasi dari kesetimbangan muatan, dan tabel periodik 118 unsur.">
+<link rel="stylesheet" href="css/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚗️</text></svg>">
+</head>
+<body>
+<header class="hero">
+  <div class="hero-text">
+    <p class="eyebrow">LAB KIMIA OFFLINE · TANPA DEPENDENSI</p>
+    <h1>Reaksi<span>Ku</span></h1>
+    <p class="tagline">Setarakan reaksi secara eksak, cari pereaksi pembatas &amp; rendemen,
+      pecahkan rumus empiris, dan gambar kurva titrasi dari kesetimbangan muatan —
+      bukan hafalan rumus per wilayah.</p>
+    <div class="hero-stats">
+      <div><strong>118</strong><small>unsur</small></div>
+      <div><strong>Gauss</strong><small>rasional eksak</small></div>
+      <div><strong>pH 0–14</strong><small>solver bisection</small></div>
+      <div><strong id="stat-saved">0</strong><small>eksperimen tersimpan</small></div>
+    </div>
+  </div>
+  <div class="flask" aria-hidden="true">
+    <svg viewBox="0 0 200 220">
+      <path d="M82 18 h36 M88 18 v58 L38 168 a16 16 0 0 0 14 24 h96 a16 16 0 0 0 14-24 L112 76 V18"
+            fill="none" stroke="#7dd3c8" stroke-width="5" stroke-linecap="round"/>
+      <path d="M58 140 h84 l14 28 a14 14 0 0 1-12 20 H56 a14 14 0 0 1-12-20 Z" fill="#14b8a6" opacity=".55"/>
+      <circle class="bubble b1" cx="88" cy="168" r="6" fill="#99f6e4"/>
+      <circle class="bubble b2" cx="112" cy="176" r="4" fill="#fcd34d"/>
+      <circle class="bubble b3" cx="100" cy="158" r="3" fill="#fda4af"/>
+      <circle class="bubble b4" cx="76" cy="180" r="3.5" fill="#a5b4fc"/>
+    </svg>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button data-tab="reaksi" class="active">⚖️ Reaksi &amp; Stoikiometri</button>
+  <button data-tab="rumus">🧬 Rumus &amp; Komposisi</button>
+  <button data-tab="titrasi">📈 Titrasi</button>
+  <button data-tab="periodik">🧱 Tabel Periodik</button>
+  <button data-tab="koleksi">🗂️ Koleksi <span id="tab-count" class="pill">0</span></button>
+</nav>
+
+<main>
+  <!-- ============ REAKSI ============ -->
+  <section id="tab-reaksi" class="panel active">
+    <div class="card">
+      <h2>Persamaan reaksi</h2>
+      <div class="row">
+        <input id="eq-input" type="text" spellcheck="false"
+               value="KMnO4 + HCl -> KCl + MnCl2 + Cl2 + H2O"
+               placeholder="mis. CH4 + O2 -> CO2 + H2O">
+        <button id="eq-balance" class="primary">Setarakan</button>
+      </div>
+      <div id="eq-presets" class="chips"></div>
+      <p class="hint">Tulis rumus tanpa koefisien (koefisien lama diabaikan &amp; dihitung ulang).
+        Kurung bersarang dan wujud <code>(aq)</code>/<code>(s)</code>/<code>(l)</code>/<code>(g)</code> didukung.
+        Perhatikan huruf: <code>Co</code> kobalt, <code>CO</code> karbon monoksida.</p>
+      <div id="eq-error" class="error" hidden></div>
+      <div id="eq-result"></div>
+    </div>
+
+    <div class="card" id="stoich-card" hidden>
+      <h2>Pereaksi pembatas &amp; rendemen</h2>
+      <p class="hint">Isi massa pereaksi yang tersedia (gram). Yang kosong dianggap berlebih.
+        Reaksi diasumsikan berjalan sampai pereaksi pembatas habis.</p>
+      <div id="stoich-inputs" class="grid-inputs"></div>
+      <div class="row wrap">
+        <label class="field">Produk yang diinginkan
+          <select id="yield-product"></select></label>
+        <label class="field">Massa produk aktual (g, opsional)
+          <input id="yield-actual" type="number" min="0" step="any" placeholder="mis. 4,2"></label>
+        <button id="stoich-run" class="primary">Hitung</button>
+      </div>
+      <div id="stoich-error" class="error" hidden></div>
+      <div id="stoich-result"></div>
+    </div>
+  </section>
+
+  <!-- ============ RUMUS ============ -->
+  <section id="tab-rumus" class="panel">
+    <div class="two-col">
+      <div class="card">
+        <h2>Massa molar &amp; komposisi</h2>
+        <div class="row">
+          <input id="formula-input" type="text" spellcheck="false" value="CuSO4·5H2O"
+                 placeholder="mis. Ca(OH)2 atau C6H12O6">
+          <button id="formula-run" class="primary">Analisis</button>
+        </div>
+        <div id="formula-presets" class="chips"></div>
+        <div id="formula-error" class="error" hidden></div>
+        <div id="formula-result"></div>
+      </div>
+      <div class="card">
+        <h2>Rumus empiris dari % massa</h2>
+        <p class="hint">Satu unsur per baris: <code>Simbol persen</code>. Contoh glukosa di bawah.</p>
+        <textarea id="empirical-input" rows="4" spellcheck="false">C 40.0
+H 6.7
+O 53.3</textarea>
+        <div class="row wrap">
+          <label class="field">Massa molar molekul (g/mol, opsional)
+            <input id="empirical-mm" type="number" min="0" step="any" value="180.16"></label>
+          <button id="empirical-run" class="primary">Cari rumus</button>
+        </div>
+        <div id="empirical-error" class="error" hidden></div>
+        <div id="empirical-result"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Pengenceran C₁V₁ = C₂V₂</h2>
+      <div class="grid-inputs">
+        <label class="field">C₁ (M)<input id="dil-c1" type="number" step="any" value="12"></label>
+        <label class="field">V₁ (mL)<input id="dil-v1" type="number" step="any" placeholder="dihitung"></label>
+        <label class="field">C₂ (M)<input id="dil-c2" type="number" step="any" value="0.1"></label>
+        <label class="field">V₂ (mL)<input id="dil-v2" type="number" step="any" value="500"></label>
+      </div>
+      <div class="row"><button id="dil-run" class="primary">Hitung yang kosong</button>
+        <span id="dil-result" class="inline-result"></span></div>
+      <div id="dil-error" class="error" hidden></div>
+    </div>
+  </section>
+
+  <!-- ============ TITRASI ============ -->
+  <section id="tab-titrasi" class="panel">
+    <div class="two-col wide-left">
+      <div class="card">
+        <h2>Kurva titrasi</h2>
+        <div id="titration-chart"></div>
+        <label class="field">Volume titran ditambahkan: <strong id="tit-vol-label">0 mL</strong>
+          <input id="tit-vol" type="range" min="0" max="50" step="0.1" value="0"></label>
+        <div id="titration-readout" class="readout"></div>
+      </div>
+      <div class="card">
+        <h2>Pengaturan</h2>
+        <div class="grid-inputs one">
+          <label class="field">Analit
+            <select id="tit-analyte">
+              <option value="acid-weak" selected>Asam lemah (mis. CH₃COOH)</option>
+              <option value="acid-strong">Asam kuat (mis. HCl)</option>
+              <option value="base-weak">Basa lemah (mis. NH₃)</option>
+              <option value="base-strong">Basa kuat (mis. NaOH)</option>
+            </select></label>
+          <label class="field" id="tit-pk-wrap">pKa / pKb analit
+            <input id="tit-pk" type="number" step="0.01" value="4.76"></label>
+          <label class="field">Konsentrasi analit (M)
+            <input id="tit-ca" type="number" step="any" value="0.1"></label>
+          <label class="field">Volume analit (mL)
+            <input id="tit-va" type="number" step="any" value="25"></label>
+          <label class="field">Konsentrasi titran (M)
+            <input id="tit-ct" type="number" step="any" value="0.1"></label>
+        </div>
+        <p class="hint" id="tit-titrant-note">Titran: basa kuat (NaOH).</p>
+        <div id="titration-summary"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PERIODIK ============ -->
+  <section id="tab-periodik" class="panel">
+    <div class="card">
+      <div class="row wrap">
+        <input id="pt-search" type="search" placeholder="Cari unsur… mis. besi, Fe, 26">
+        <select id="pt-category"><option value="">Semua kategori</option></select>
+      </div>
+      <div id="pt-legend" class="legend"></div>
+      <div class="pt-scroll"><div id="pt-grid"></div></div>
+      <div id="pt-detail" class="pt-detail"></div>
+    </div>
+  </section>
+
+  <!-- ============ KOLEKSI ============ -->
+  <section id="tab-koleksi" class="panel">
+    <div class="card">
+      <h2>Simpan eksperimen saat ini</h2>
+      <div class="row wrap">
+        <input id="save-name" type="text" placeholder="Nama eksperimen…">
+        <select id="save-kind">
+          <option value="reaksi">Persamaan reaksi saat ini</option>
+          <option value="rumus">Rumus saat ini</option>
+          <option value="titrasi">Pengaturan titrasi saat ini</option>
+        </select>
+        <button id="save-run" class="primary">Simpan</button>
+      </div>
+      <div class="row wrap">
+        <input id="collection-search" type="search" placeholder="Cari koleksi…">
+        <button id="export-json">Ekspor JSON</button>
+        <button id="export-csv">Ekspor CSV</button>
+        <label class="button-like">Impor JSON<input id="import-json" type="file" accept=".json,application/json" hidden></label>
+      </div>
+      <div id="collection-error" class="error" hidden></div>
+      <div id="collection-list"></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>ReaksiKu berjalan 100% offline di perambanmu — data koleksi tersimpan di localStorage.
+     Penyetaraan memakai eliminasi Gauss rasional eksak; pH titrasi diselesaikan dari
+     kesetimbangan muatan penuh (termasuk pengenceran), bukan aproksimasi wilayah.</p>
+</footer>
+<div id="toast" role="status"></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
