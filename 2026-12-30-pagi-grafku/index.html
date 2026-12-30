@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GrafKu — Lab Teori Graf &amp; Optimasi Jaringan</title>
+<meta name="description" content="Editor graf interaktif offline: Dijkstra, Bellman–Ford, MST, aliran maksimum, SCC, artikulasi, pewarnaan, dan betweenness.">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div>
+    <h1>🕸️ GrafKu</h1>
+    <p>Lab teori graf &amp; optimasi jaringan — gambar grafnya, jalankan algoritmanya, lihat langkahnya.</p>
+  </div>
+  <div class="top-actions">
+    <label>Preset
+      <select id="presetSelect"></select>
+    </label>
+    <button id="loadPresetBtn" type="button">Muat preset</button>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="card canvas-card">
+    <div class="toolbar" role="toolbar" aria-label="Mode editor">
+      <button type="button" class="mode-btn active" data-mode="geser">✋ Geser / pilih</button>
+      <button type="button" class="mode-btn" data-mode="simpul">➕ Tambah simpul</button>
+      <button type="button" class="mode-btn" data-mode="sisi">➖ Tambah sisi</button>
+      <button type="button" class="mode-btn" data-mode="hapus">🗑️ Hapus</button>
+      <label class="inline-check"><input type="checkbox" id="directedToggle"> Graf berarah</label>
+      <span id="modeHint" class="hint"></span>
+    </div>
+    <svg id="canvas" viewBox="0 0 800 560" role="img" aria-label="Kanvas graf"></svg>
+    <div class="canvas-foot">
+      <span id="graphSummary"></span>
+      <span class="spacer"></span>
+      <button id="layoutCircleBtn" type="button">Susun melingkar</button>
+      <button id="clearHighlightBtn" type="button">Bersihkan sorotan</button>
+    </div>
+    <div id="selectionPanel" class="selection-panel" hidden></div>
+  </section>
+
+  <aside class="side">
+    <section class="card">
+      <h2>▶️ Jalankan algoritma</h2>
+      <label>Algoritma
+        <select id="algoSelect">
+          <option value="dijkstra">Dijkstra — jalur terpendek</option>
+          <option value="bellman">Bellman–Ford — bobot negatif</option>
+          <option value="bfs">BFS — penelusuran melebar</option>
+          <option value="dfs">DFS — penelusuran mendalam</option>
+          <option value="kruskal">Kruskal — MST</option>
+          <option value="prim">Prim — MST</option>
+          <option value="floyd">Floyd–Warshall — semua pasangan</option>
+          <option value="topo">Urutan topologis (DAG)</option>
+          <option value="scc">Komponen kuat / SCC (Kosaraju)</option>
+          <option value="maxflow">Aliran maksimum (Edmonds–Karp)</option>
+          <option value="bipartite">Cek bipartit</option>
+          <option value="articulation">Artikulasi &amp; jembatan (Tarjan)</option>
+          <option value="eulerian">Lintasan Euler (Hierholzer)</option>
+          <option value="coloring">Pewarnaan graf (Welsh–Powell)</option>
+          <option value="betweenness">Betweenness centrality (Brandes)</option>
+        </select>
+      </label>
+      <div class="row2">
+        <label>Dari <select id="startSelect"></select></label>
+        <label>Ke <select id="targetSelect"></select></label>
+      </div>
+      <button id="runBtn" type="button" class="primary">Jalankan</button>
+      <div id="resultBox" class="result" aria-live="polite">
+        <p class="muted">Hasil dan langkah algoritma muncul di sini. Simpul/sisi yang terlibat disorot di kanvas.</p>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>📊 Statistik &amp; insight</h2>
+      <div id="statsGrid" class="stats-grid"></div>
+      <ul id="insightList" class="insights"></ul>
+      <details>
+        <summary>Tabel derajat &amp; matriks ketetanggaan</summary>
+        <div id="degreeTable" class="table-wrap"></div>
+        <div id="matrixTable" class="table-wrap"></div>
+      </details>
+    </section>
+
+    <section class="card">
+      <h2>💾 Koleksi graf</h2>
+      <div class="row2">
+        <input id="saveName" type="text" placeholder="Nama graf untuk disimpan">
+        <button id="saveBtn" type="button">Simpan</button>
+      </div>
+      <input id="searchSaved" type="search" placeholder="Cari graf tersimpan…">
+      <ul id="savedList" class="saved-list"></ul>
+      <div class="btn-row">
+        <button id="exportJsonBtn" type="button">Ekspor JSON</button>
+        <button id="exportCsvBtn" type="button">Ekspor CSV sisi</button>
+        <label class="file-btn">Impor JSON<input id="importFile" type="file" accept=".json,application/json" hidden></label>
+      </div>
+      <p id="ioMsg" class="hint" aria-live="polite"></p>
+    </section>
+
+    <section class="card">
+      <h2>⌨️ Daftar sisi (teks)</h2>
+      <p class="hint">Satu sisi per baris: <code>A B 5</code> atau <code>A -&gt; B : 5</code>. Simpul dibuat otomatis.</p>
+      <textarea id="edgeList" rows="7" spellcheck="false"></textarea>
+      <div class="btn-row">
+        <button id="applyEdgeListBtn" type="button">Terapkan ke kanvas</button>
+        <button id="refreshEdgeListBtn" type="button">Ambil dari kanvas</button>
+      </div>
+      <p id="edgeListMsg" class="hint" aria-live="polite"></p>
+    </section>
+  </aside>
+</main>
+
+<footer>
+  <p>GrafKu berjalan 100% offline tanpa dependensi. Data tersimpan di <code>localStorage</code> perambanmu.</p>
+</footer>
+
+<script src="js/graf.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
