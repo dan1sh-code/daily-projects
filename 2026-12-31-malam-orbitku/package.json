@@ -1,0 +1,1 @@
+{"description":"Lab mekanika orbital interaktif: elemen Kepler, transfer Hohmann/bi-eliptik, J2 sun-sync, persamaan roket.","name":"orbitku","private":true,"scripts":{"test":"node --test tests/orbit.test.js"},"version":"1.0.0"}

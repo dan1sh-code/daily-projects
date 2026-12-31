@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OrbitKu — Lab Mekanika Orbital</title>
+<meta name="description" content="Simulator orbit interaktif: elemen Kepler, transfer Hohmann & bi-eliptik, regresi node J2, inklinasi sun-synchronous, gerhana, dan persamaan roket.">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo" aria-hidden="true">🛰️</div>
+    <div>
+      <h1>OrbitKu</h1>
+      <p>Lab mekanika orbital — rancang orbit, hitung bakar transfer, cek apakah propelanmu cukup.</p>
+    </div>
+  </div>
+  <label class="body-picker">Benda pusat
+    <select id="bodySelect"></select>
+  </label>
+</header>
+
+<main class="layout">
+  <section class="panel stage-panel">
+    <div class="stage-head">
+      <div class="presets" id="presets" role="group" aria-label="Preset orbit"></div>
+      <div class="stage-actions">
+        <button id="playBtn" class="btn primary" type="button">⏸ Jeda</button>
+        <label class="speed">Kecepatan
+          <input id="speedRange" type="range" min="1" max="200" value="40">
+          <span id="speedLabel">40×</span>
+        </label>
+      </div>
+    </div>
+    <canvas id="stage" width="920" height="620" aria-label="Visualisasi orbit"></canvas>
+    <div class="legend">
+      <span><i class="dot sat"></i> Wahana</span>
+      <span><i class="dot target"></i> Orbit target (lingkaran)</span>
+      <span><i class="dot transfer"></i> Elips transfer Hohmann</span>
+      <span><i class="dot apo"></i> Apoapsis</span>
+      <span><i class="dot peri"></i> Periapsis</span>
+    </div>
+    <p id="orbitWarning" class="warning" hidden></p>
+    <div class="stats" id="stats"></div>
+  </section>
+
+  <aside class="side">
+    <section class="panel">
+      <h2>Elemen orbit</h2>
+      <div class="control">
+        <label for="altRange">Ketinggian periapsis <output id="altOut"></output></label>
+        <input id="altRange" type="range" min="180" max="40000" step="10" value="400">
+      </div>
+      <div class="control">
+        <label for="eccRange">Eksentrisitas e <output id="eccOut"></output></label>
+        <input id="eccRange" type="range" min="0" max="0.85" step="0.001" value="0.001">
+      </div>
+      <div class="control">
+        <label for="omegaRange">Argumen periapsis ω <output id="omegaOut"></output></label>
+        <input id="omegaRange" type="range" min="0" max="360" step="1" value="0">
+      </div>
+      <div class="control">
+        <label for="incRange">Inklinasi i <output id="incOut"></output></label>
+        <input id="incRange" type="range" min="0" max="180" step="0.1" value="51.6">
+      </div>
+      <p class="hint" id="classInfo"></p>
+    </section>
+
+    <section class="panel">
+      <h2>Transfer ke orbit target</h2>
+      <div class="control">
+        <label for="targetRange">Ketinggian target (lingkaran) <output id="targetOut"></output></label>
+        <input id="targetRange" type="range" min="250" max="42000" step="10" value="35786">
+      </div>
+      <label class="check"><input type="checkbox" id="showTransfer" checked> Tampilkan elips transfer</label>
+      <div id="transferInfo" class="kv"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Propelan (persamaan roket)</h2>
+      <div class="grid2">
+        <label>Isp mesin (detik)<input id="ispInput" type="number" min="50" max="5000" step="5" value="320"></label>
+        <label>Massa kering (kg)<input id="dryInput" type="number" min="1" step="10" value="1000"></label>
+      </div>
+      <div id="propInfo" class="kv"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Skenario tersimpan</h2>
+      <div class="save-row">
+        <input id="scenarioName" type="text" placeholder="Nama skenario, mis. Misi GEO murah">
+        <button id="saveBtn" class="btn" type="button">Simpan</button>
+      </div>
+      <ul id="scenarioList" class="scenarios"></ul>
+      <div class="export-row">
+        <button id="exportJson" class="btn ghost" type="button">Ekspor JSON</button>
+        <button id="exportCsv" class="btn ghost" type="button">Ekspor CSV pindai Δv</button>
+      </div>
+    </section>
+  </aside>
+
+  <section class="panel wide">
+    <h2>Biaya Δv Hohmann vs ketinggian tujuan</h2>
+    <p class="hint">Dari orbit lingkaran setinggi periapsis saat ini. Perhatikan: naik ke GEO (~3,9 km/s) jauh lebih mahal daripada sekadar mencapai LEO — dan mengubah bidang orbit di LEO bisa lebih mahal dari keduanya.</p>
+    <canvas id="scanChart" width="1180" height="300" aria-label="Grafik delta-v terhadap ketinggian target"></canvas>
+  </section>
+</main>
+
+<footer>
+  <p>Model dua-benda + koreksi J2 sekuler. Angka untuk belajar &amp; perkiraan awal — bukan untuk navigasi sungguhan. Tanpa API key, semua hitungan lokal di browser.</p>
+</footer>
+
+<script src="js/orbit.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
