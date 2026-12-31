@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OptikKu — Lab Optika Geometri &amp; Gelombang</title>
+<meta name="description" content="Lab optika offline: diagram sinar lensa & cermin interaktif, pembiasan Snell & Fresnel, prisma dan dispersi Cauchy, interferensi celah ganda Young, kisi difraksi, dan sistem dua lensa.">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="hero">
+  <div>
+    <h1>🔭 OptikKu</h1>
+    <p>Lab optika geometri &amp; gelombang — geser bendanya, lihat sinarnya bertemu,
+       lalu buktikan angkanya. Semua dihitung dari persamaan aslinya, offline, tanpa dependensi.</p>
+  </div>
+  <div class="hero-stats" id="hero-stats"></div>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button class="tab active" data-tab="imaging" role="tab">Lensa &amp; Cermin</button>
+  <button class="tab" data-tab="refraction" role="tab">Pembiasan &amp; Prisma</button>
+  <button class="tab" data-tab="wave" role="tab">Interferensi &amp; Kisi</button>
+  <button class="tab" data-tab="combo" role="tab">Dua Lensa</button>
+  <button class="tab" data-tab="collection" role="tab">Koleksi Eksperimen</button>
+</nav>
+
+<main>
+  <!-- ===== Lensa & cermin ===== -->
+  <section id="tab-imaging" class="panel active">
+    <div class="preset-row" id="preset-row"></div>
+    <div class="grid-2">
+      <div class="card">
+        <h2>Pengaturan elemen</h2>
+        <label class="field">Jenis elemen
+          <select id="im-element">
+            <option value="lens">Lensa tipis</option>
+            <option value="mirror">Cermin sferis</option>
+          </select>
+        </label>
+        <label class="field">Sifat
+          <select id="im-kind">
+            <option value="1">Konvergen (cembung / cekung)</option>
+            <option value="-1">Divergen (cekung / cembung)</option>
+          </select>
+        </label>
+        <div class="slider-field">
+          <label for="im-f">|Jarak fokus| f <output id="im-f-out"></output></label>
+          <input type="range" id="im-f" min="2" max="60" step="0.5" value="10">
+        </div>
+        <div class="slider-field">
+          <label for="im-s">Jarak benda s <output id="im-s-out"></output></label>
+          <input type="range" id="im-s" min="1" max="120" step="0.5" value="30">
+        </div>
+        <div class="slider-field">
+          <label for="im-h">Tinggi benda h <output id="im-h-out"></output></label>
+          <input type="range" id="im-h" min="0.5" max="20" step="0.5" value="6">
+        </div>
+        <p class="hint">Seret lingkaran di ujung panah benda pada diagram untuk mengubah s langsung.</p>
+        <details class="lensmaker">
+          <summary>Hitung f dari bentuk lensa (persamaan pembuat lensa)</summary>
+          <label class="field">Bahan
+            <select id="lm-material"></select>
+          </label>
+          <div class="row-2">
+            <label class="field">R₁ (cm, ∞ = datar)<input type="text" id="lm-r1" value="20"></label>
+            <label class="field">R₂ (cm, ∞ = datar)<input type="text" id="lm-r2" value="-20"></label>
+          </div>
+          <button class="btn" id="lm-apply">Hitung &amp; pakai f ini</button>
+          <p class="hint" id="lm-result"></p>
+        </details>
+        <div class="save-row">
+          <input type="text" id="im-save-name" placeholder="Nama eksperimen (opsional)">
+          <button class="btn primary" id="im-save">Simpan ke koleksi</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Hasil pembentukan bayangan</h2>
+        <div id="im-result"></div>
+        <div id="im-insights" class="insights"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Diagram tiga sinar utama</h2>
+      <div id="im-diagram" class="diagram"></div>
+      <p class="legend">
+        <span class="swatch" style="background:#e5484d"></span> sejajar → lewat F
+        <span class="swatch" style="background:#3e63dd"></span> pusat / vertex
+        <span class="swatch" style="background:#30a46c"></span> lewat F → sejajar
+        · garis putus-putus = perpanjangan maya
+      </p>
+    </div>
+    <div class="card">
+      <h2>Grafik s′ terhadap s — hiperbola 1/f = 1/s + 1/s′</h2>
+      <canvas id="im-chart" width="860" height="300" class="chart"></canvas>
+      <p class="hint">Titik merah = posisi benda sekarang. Dekati s = f dan s′ melesat ke tak hingga;
+        lewati f, bayangan berbalik menjadi maya (s′ negatif) — itulah prinsip lup.</p>
+    </div>
+  </section>
+
+  <!-- ===== Pembiasan & prisma ===== -->
+  <section id="tab-refraction" class="panel">
+    <div class="grid-2">
+      <div class="card">
+        <h2>Hukum Snell &amp; Fresnel</h2>
+        <label class="field">Medium 1 (asal cahaya)<select id="rf-m1"></select></label>
+        <label class="field">Medium 2 (tujuan)<select id="rf-m2"></select></label>
+        <div class="slider-field">
+          <label for="rf-angle">Sudut datang θ₁ <output id="rf-angle-out"></output></label>
+          <input type="range" id="rf-angle" min="0" max="89" step="0.5" value="45">
+        </div>
+        <div id="rf-result"></div>
+        <div class="save-row">
+          <input type="text" id="rf-save-name" placeholder="Nama eksperimen (opsional)">
+          <button class="btn primary" id="rf-save">Simpan ke koleksi</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Prisma: deviasi &amp; dispersi</h2>
+        <div class="slider-field">
+          <label for="pr-apex">Sudut puncak A <output id="pr-apex-out"></output></label>
+          <input type="range" id="pr-apex" min="20" max="75" step="1" value="60">
+        </div>
+        <div class="slider-field">
+          <label for="pr-incidence">Sudut datang i₁ <output id="pr-incidence-out"></output></label>
+          <input type="range" id="pr-incidence" min="20" max="85" step="0.5" value="50">
+        </div>
+        <div id="pr-result"></div>
+        <div class="save-row">
+          <input type="text" id="pr-save-name" placeholder="Nama eksperimen (opsional)">
+          <button class="btn primary" id="pr-save">Simpan ke koleksi</button>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Spektrum prisma kaca crown (persamaan Cauchy n(λ))</h2>
+      <div id="pr-spectrum" class="diagram"></div>
+      <p class="hint">Indeks bias bergantung panjang gelombang: ungu (405 nm) dibelokkan paling kuat,
+        merah (650 nm) paling lemah — selisihnya adalah lebar spektrum di atas.</p>
+    </div>
+  </section>
+
+  <!-- ===== Interferensi & kisi ===== -->
+  <section id="tab-wave" class="panel">
+    <div class="grid-2">
+      <div class="card">
+        <h2>Celah ganda Young</h2>
+        <div class="slider-field">
+          <label for="wv-lambda">Panjang gelombang λ <output id="wv-lambda-out"></output></label>
+          <input type="range" id="wv-lambda" min="380" max="750" step="5" value="550">
+        </div>
+        <div class="slider-field">
+          <label for="wv-d">Jarak antar celah d <output id="wv-d-out"></output></label>
+          <input type="range" id="wv-d" min="0.05" max="1" step="0.01" value="0.25">
+        </div>
+        <div class="slider-field">
+          <label for="wv-a">Lebar tiap celah a <output id="wv-a-out"></output></label>
+          <input type="range" id="wv-a" min="0" max="0.2" step="0.005" value="0.04">
+        </div>
+        <div class="slider-field">
+          <label for="wv-L">Jarak layar L <output id="wv-L-out"></output></label>
+          <input type="range" id="wv-L" min="0.2" max="3" step="0.1" value="1">
+        </div>
+        <div id="wv-result"></div>
+        <div class="save-row">
+          <input type="text" id="wv-save-name" placeholder="Nama eksperimen (opsional)">
+          <button class="btn primary" id="wv-save">Simpan ke koleksi</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Kisi difraksi</h2>
+        <div class="slider-field">
+          <label for="gr-lines">Kerapatan garis <output id="gr-lines-out"></output></label>
+          <input type="range" id="gr-lines" min="100" max="1200" step="10" value="600">
+        </div>
+        <p class="hint">Memakai λ yang sama dengan panel celah ganda.</p>
+        <div id="gr-result"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Pola intensitas di layar I(θ) = I₀·cos²(πd·sinθ/λ)·sinc²(πa·sinθ/λ)</h2>
+      <canvas id="wv-chart" width="860" height="320" class="chart"></canvas>
+      <p class="hint">Strip di bawah kurva adalah frinji seperti terlihat di layar.
+        Naikkan lebar celah a: selubung difraksi menyempit dan menelan orde-orde luar.</p>
+    </div>
+  </section>
+
+  <!-- ===== Dua lensa ===== -->
+  <section id="tab-combo" class="panel">
+    <div class="preset-row" id="combo-preset-row"></div>
+    <div class="grid-2">
+      <div class="card">
+        <h2>Sistem dua lensa terpisah</h2>
+        <div class="row-2">
+          <label class="field">f₁ objektif (cm)<input type="number" id="cb-f1" value="10" step="0.5"></label>
+          <label class="field">f₂ okuler (cm)<input type="number" id="cb-f2" value="4" step="0.5"></label>
+        </div>
+        <div class="row-2">
+          <label class="field">Jarak antar lensa (cm)<input type="number" id="cb-sep" value="16" step="0.5" min="0.1"></label>
+          <label class="field">Jarak benda dari lensa 1 (cm)<input type="number" id="cb-s" value="30" step="0.5" min="0.1"></label>
+        </div>
+        <label class="field">Tinggi benda (cm)<input type="number" id="cb-h" value="2" step="0.1"></label>
+        <p class="hint">Bayangan lensa 1 menjadi benda bagi lensa 2 — termasuk benda maya
+          bila bayangan 1 jatuh di belakang lensa 2 (prinsip teleskop &amp; mikroskop).</p>
+        <div class="save-row">
+          <input type="text" id="cb-save-name" placeholder="Nama eksperimen (opsional)">
+          <button class="btn primary" id="cb-save">Simpan ke koleksi</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Jejak bayangan tahap demi tahap</h2>
+        <div id="cb-result"></div>
+        <div id="cb-insights" class="insights"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Koleksi ===== -->
+  <section id="tab-collection" class="panel">
+    <div class="card">
+      <h2>Koleksi eksperimen tersimpan</h2>
+      <div class="toolbar">
+        <input type="search" id="col-search" placeholder="Cari nama / ringkasan… (multi-kata)">
+        <select id="col-type">
+          <option value="semua">Semua tipe</option>
+          <option value="lensa">Lensa</option>
+          <option value="cermin">Cermin</option>
+          <option value="pembiasan">Pembiasan</option>
+          <option value="prisma">Prisma</option>
+          <option value="interferensi">Interferensi</option>
+          <option value="kombinasi">Kombinasi dua lensa</option>
+        </select>
+        <select id="col-sort">
+          <option value="terbaru">Terbaru dulu</option>
+          <option value="terlama">Terlama dulu</option>
+          <option value="nama">Nama A–Z</option>
+        </select>
+        <button class="btn" id="col-export-json">Ekspor JSON</button>
+        <button class="btn" id="col-export-csv">Ekspor CSV</button>
+        <label class="btn file-btn">Impor JSON<input type="file" id="col-import" accept=".json,application/json" hidden></label>
+      </div>
+      <p class="hint" id="col-status"></p>
+      <div id="col-list"></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>OptikKu · bagian dari <em>daily-projects</em> · konvensi tanda paraksial:
+     s′ &gt; 0 nyata, s′ &lt; 0 maya, m = −s′/s · data tersimpan lokal di perambanmu (localStorage).</p>
+</footer>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
