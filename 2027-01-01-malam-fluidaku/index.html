@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FluidaKu — Lab Mekanika Fluida &amp; Aliran Pipa</title>
+<meta name="description" content="Lab mekanika fluida interaktif: aliran pipa Colebrook, kurva Moody, titik operasi pompa, kavitasi, saluran terbuka Manning, drag & kecepatan terminal.">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<header class="hero">
+  <div class="hero-inner">
+    <p class="eyebrow">Lab Mekanika Fluida Interaktif</p>
+    <h1>💧 FluidaKu</h1>
+    <p class="tagline">Kenapa air di lantai tiga lemah? Berapa besar pipa &amp; pompa yang cukup —
+      dan kapan pompa mulai kavitasi? Hitung semuanya dari persamaan aslinya:
+      Colebrook iteratif, kurva Moody, titik operasi pompa, Manning, sampai drag bola jatuh.</p>
+    <div class="hero-stats" id="heroStats"></div>
+  </div>
+</header>
+
+<main>
+  <!-- ============ 1. ALIRAN PIPA ============ -->
+  <section class="card" id="pipeSection">
+    <h2>1 · Aliran Pipa &amp; Rugi Head</h2>
+    <p class="hint">Persamaan Darcy–Weisbach dengan faktor gesek Colebrook yang diselesaikan
+      iteratif (bukan pendekatan), plus rugi minor fitting. Ubah apa pun — semua langsung dihitung ulang.</p>
+    <div class="grid">
+      <div class="panel controls">
+        <label>Fluida
+          <select id="fluid"></select>
+        </label>
+        <label id="tempRow">Suhu air (°C) <span class="val" id="tempVal"></span>
+          <input type="range" id="temp" min="0" max="100" step="1" value="20">
+        </label>
+        <label>Debit Q (L/s)
+          <input type="number" id="flowLps" min="0" step="any" value="10">
+        </label>
+        <label>Diameter dalam pipa (mm)
+          <input type="number" id="diameterMm" min="1" step="any" value="100">
+        </label>
+        <label>Panjang pipa (m)
+          <input type="number" id="lengthM" min="0" step="any" value="100">
+        </label>
+        <label>Bahan pipa (kekasaran ε)
+          <select id="material"></select>
+        </label>
+        <label>Beda elevasi keluar − masuk Δz (m)
+          <input type="number" id="dzM" step="any" value="8">
+        </label>
+        <fieldset>
+          <legend>Fitting (rugi minor ΣK)</legend>
+          <div id="fittingList" class="fitting-list"></div>
+        </fieldset>
+        <div class="preset-row" id="pipePresets"></div>
+      </div>
+      <div class="panel">
+        <canvas id="pipeCanvas" width="640" height="220" aria-label="Animasi aliran dalam pipa"></canvas>
+        <div id="pipeWarnings" class="warnings"></div>
+        <div class="stat-grid" id="pipeStats"></div>
+        <h3>Rincian head</h3>
+        <table class="data" id="headTable"></table>
+        <p class="note" id="pipeNote"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 2. MOODY + SAPUAN ============ -->
+  <section class="card">
+    <h2>2 · Diagram Moody &amp; Sapuan Diameter</h2>
+    <p class="hint">Titik merah = keadaan pipa kamu sekarang. Garis-garis = kekasaran relatif ε/D.
+      Di kanan: apa yang terjadi kalau diameter diganti — rugi head runtuh kira-kira sebanding 1/D⁵.</p>
+    <div class="grid">
+      <div class="panel">
+        <canvas id="moodyCanvas" width="640" height="420"></canvas>
+        <p class="note" id="moodyNote"></p>
+      </div>
+      <div class="panel">
+        <canvas id="sweepCanvas" width="640" height="420"></canvas>
+        <table class="data" id="sweepTable"></table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 3. POMPA ============ -->
+  <section class="card">
+    <h2>3 · Pompa: Titik Operasi &amp; Kavitasi</h2>
+    <p class="hint">Pompa tidak memilih debitnya sendiri — titik operasi adalah perpotongan kurva pompa
+      H = H₀ − aQ² dengan kurva sistem (head statis + gesekan pipa di atas).
+      NPSH<sub>a</sub> dibandingkan NPSH<sub>r</sub> untuk memeriksa kavitasi.</p>
+    <div class="grid">
+      <div class="panel controls">
+        <label>Head statis (m)
+          <input type="number" id="staticHead" step="any" value="8">
+        </label>
+        <label>Head pompa saat Q=0, H₀ (m)
+          <input type="number" id="pumpH0" step="any" value="32">
+        </label>
+        <label>Koefisien kurva pompa a (m/(L/s)²)
+          <input type="number" id="pumpA" step="any" value="0.02">
+        </label>
+        <label>Efisiensi pompa (%) <span class="val" id="effVal"></span>
+          <input type="range" id="efficiency" min="10" max="95" step="1" value="70">
+        </label>
+        <label>Angkat isap: pompa di atas permukaan sumber (m)
+          <input type="number" id="suctionLift" step="any" value="3">
+        </label>
+        <label>NPSH<sub>r</sub> pompa (m)
+          <input type="number" id="npshr" step="any" value="3.5">
+        </label>
+        <div class="stat-grid" id="pumpStats"></div>
+        <div id="pumpWarnings" class="warnings"></div>
+      </div>
+      <div class="panel">
+        <canvas id="pumpCanvas" width="640" height="440"></canvas>
+        <p class="note">Kurva sistem dihitung ulang dari pipa Bagian 1 di setiap debit
+          (faktor gesek berubah mengikuti Re), bukan parabola tebakan.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 4. SALURAN TERBUKA ============ -->
+  <section class="card">
+    <h2>4 · Saluran Terbuka (Manning)</h2>
+    <p class="hint">Selokan, irigasi, sungai: debit dari geometri penampang, kekasaran Manning n,
+      dan kemiringan dasar. Mode terbalik menyelesaikan kedalaman normal untuk debit target.</p>
+    <div class="grid">
+      <div class="panel controls">
+        <label>Bentuk penampang
+          <select id="chShape">
+            <option value="rectangle">Persegi</option>
+            <option value="trapezoid" selected>Trapesium</option>
+            <option value="triangle">Segitiga (V)</option>
+          </select>
+        </label>
+        <label>Lebar dasar b (m)
+          <input type="number" id="chB" step="any" value="1.5">
+        </label>
+        <label>Kemiringan tebing m (horizontal : 1 vertikal)
+          <input type="number" id="chM" step="any" value="1.5">
+        </label>
+        <label>Kedalaman air y (m)
+          <input type="number" id="chY" step="any" value="0.8">
+        </label>
+        <label>Permukaan saluran (n Manning)
+          <select id="chN"></select>
+        </label>
+        <label>Kemiringan dasar S (m/m)
+          <input type="number" id="chSlope" step="any" value="0.001">
+        </label>
+        <label>Debit target untuk kedalaman normal (m³/s, kosong = abaikan)
+          <input type="number" id="chQTarget" step="any" placeholder="mis. 2.5">
+        </label>
+        <div class="stat-grid" id="channelStats"></div>
+        <div id="channelWarnings" class="warnings"></div>
+      </div>
+      <div class="panel">
+        <canvas id="channelCanvas" width="640" height="380"></canvas>
+        <p class="note" id="channelNote"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 5. DRAG & HIDROSTATIKA ============ -->
+  <section class="card">
+    <h2>5 · Drag, Kecepatan Terminal &amp; Hidrostatika</h2>
+    <div class="grid">
+      <div class="panel controls">
+        <h3>Bola jatuh dalam fluida Bagian 1</h3>
+        <label>Diameter bola (mm)
+          <input type="number" id="ballD" step="any" value="10">
+        </label>
+        <label>Densitas bola (kg/m³)
+          <input type="number" id="ballRho" step="any" value="7800">
+        </label>
+        <div class="preset-row" id="ballPresets"></div>
+        <div class="stat-grid" id="dragStats"></div>
+        <p class="note" id="dragNote"></p>
+      </div>
+      <div class="panel controls">
+        <h3>Pintu air / pelat terendam</h3>
+        <label>Lebar pelat (m)
+          <input type="number" id="gateW" step="any" value="2">
+        </label>
+        <label>Tinggi pelat (m)
+          <input type="number" id="gateH" step="any" value="1.5">
+        </label>
+        <label>Kedalaman pusat pelat (m)
+          <input type="number" id="gateDepth" step="any" value="2">
+        </label>
+        <label>Kemiringan pelat dari horizontal (°)
+          <input type="number" id="gateAngle" step="any" value="90">
+        </label>
+        <div class="stat-grid" id="gateStats"></div>
+        <h3>Manometer U (air raksa)</h3>
+        <label>Beda tinggi kolom h (mm)
+          <input type="number" id="manoH" step="any" value="120">
+        </label>
+        <div class="stat-grid" id="manoStats"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 6. EKSPERIMEN ============ -->
+  <section class="card">
+    <h2>6 · Eksperimen Tersimpan</h2>
+    <p class="hint">Simpan konfigurasi pipa + pompa saat ini, bandingkan, ekspor/impor JSON atau CSV.
+      Tersimpan lokal di browser (localStorage), tanpa akun.</p>
+    <div class="exp-bar">
+      <input type="text" id="expName" placeholder="Nama eksperimen, mis. Pipa PVC 2 inci ke tandon">
+      <button id="expSave" type="button">Simpan konfigurasi saat ini</button>
+      <input type="search" id="expSearch" placeholder="Cari eksperimen…">
+      <button id="expExportJson" type="button">Ekspor JSON</button>
+      <button id="expExportCsv" type="button">Ekspor CSV</button>
+      <label class="import-label">Impor JSON
+        <input type="file" id="expImport" accept="application/json" hidden>
+      </label>
+    </div>
+    <div id="expList" class="exp-list"></div>
+  </section>
+
+  <footer>
+    <p>FluidaKu — tanpa dependensi, jalan offline. Rumus: Darcy–Weisbach + Colebrook (Haaland &
+      Swamee–Jain sebagai pembanding), Bernoulli, Manning, Clift–Gauvin untuk Cd bola,
+      NPSH untuk kavitasi. Nilai kekasaran &amp; K fitting adalah nilai tengah buku teks —
+      untuk desain sungguhan selalu cek data pabrikan.</p>
+  </footer>
+</main>
+<script src="js/core.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
