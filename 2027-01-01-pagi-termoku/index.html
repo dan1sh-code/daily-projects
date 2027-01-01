@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TermoKu — Lab Termodinamika &amp; Siklus Mesin Kalor</title>
+<meta name="description" content="Lab termodinamika interaktif: siklus Otto, Diesel, Dual, Carnot, Stirling, dan Brayton dengan diagram P–V animasi, eksplorasi proses gas ideal, sweep efisiensi, dan perbandingan siklus.">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<header class="hero">
+  <div class="hero-inner">
+    <div>
+      <h1>🔥 TermoKu</h1>
+      <p class="tagline">Lab termodinamika &amp; siklus mesin kalor — geser parameter, lihat diagram P–V,
+      piston, efisiensi vs batas Carnot, dan tabel keadaan berubah seketika.</p>
+    </div>
+    <div class="hero-badge">
+      <span id="hero-eff">—</span>
+      <small>efisiensi termal</small>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="card controls" aria-label="Pengaturan siklus">
+    <h2>⚙️ Siklus &amp; parameter</h2>
+    <div class="grid-2">
+      <label>Siklus
+        <select id="cycle-select"></select>
+      </label>
+      <label>Gas kerja
+        <select id="gas-select"></select>
+      </label>
+    </div>
+    <p id="cycle-desc" class="muted"></p>
+
+    <div class="sliders" id="sliders"></div>
+
+    <details>
+      <summary>Keadaan awal &amp; batas material</summary>
+      <div class="grid-2 pad-top">
+        <label>Tekanan awal P₁ (kPa)
+          <input type="number" id="p1-input" value="101.3" min="10" max="2000" step="1">
+        </label>
+        <label>Suhu awal T₁ (K)
+          <input type="number" id="t1-input" value="300" min="200" max="600" step="5">
+        </label>
+        <label>Jumlah gas n (mol)
+          <input type="number" id="n-input" value="1" min="0.1" max="100" step="0.1">
+        </label>
+        <label>Batas suhu material (K)
+          <input type="number" id="tlimit-input" value="2500" min="500" max="5000" step="50">
+        </label>
+        <label>Batas tekanan (MPa)
+          <input type="number" id="plimit-input" value="15" min="1" max="100" step="0.5">
+        </label>
+      </div>
+    </details>
+
+    <div class="preset-row" id="preset-row" aria-label="Preset"></div>
+    <p id="cycle-error" class="error" role="alert" hidden></p>
+  </section>
+
+  <section class="card viz" aria-label="Diagram P-V dan piston">
+    <div class="viz-head">
+      <h2>📈 Diagram P–V &amp; piston</h2>
+      <div class="viz-actions">
+        <button id="play-btn" type="button">⏸ Jeda</button>
+        <label class="inline">Kecepatan
+          <input type="range" id="speed-input" min="0.2" max="3" step="0.1" value="1">
+        </label>
+      </div>
+    </div>
+    <div class="viz-flex">
+      <canvas id="pv-canvas" width="640" height="440"></canvas>
+      <div class="piston-wrap">
+        <canvas id="piston-canvas" width="220" height="440"></canvas>
+        <p id="phase-label" class="phase-label">—</p>
+        <p id="phase-readout" class="muted small">—</p>
+      </div>
+    </div>
+    <div class="stat-grid" id="stat-grid"></div>
+    <ul id="insights" class="insights"></ul>
+  </section>
+
+  <section class="card" aria-label="Tabel keadaan dan proses">
+    <h2>🧾 Keadaan &amp; proses</h2>
+    <div class="table-scroll">
+      <table id="state-table">
+        <thead><tr><th>Titik</th><th>P (kPa)</th><th>V (L)</th><th>T (K)</th><th>Eksergi (kJ)</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="table-scroll">
+      <table id="process-table">
+        <thead><tr><th>Proses</th><th>W gas (kJ)</th><th>Q masuk (kJ)</th><th>ΔU (kJ)</th><th>ΔS (J/K)</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="muted small">Konvensi tanda: W positif = gas melakukan kerja, Q positif = kalor masuk ke gas,
+    ΔU = Q − W. Model udara-standar (gas ideal, γ konstan).</p>
+  </section>
+
+  <section class="card" aria-label="Sweep parameter">
+    <h2>🔍 Sweep efisiensi</h2>
+    <p class="muted">Bagaimana efisiensi berubah kalau parameter kunci digeser jauh?
+    Titik merah = melewati batas suhu/tekanan materialmu.</p>
+    <canvas id="sweep-canvas" width="880" height="300"></canvas>
+    <p id="sweep-note" class="muted small"></p>
+  </section>
+
+  <section class="card" aria-label="Perbandingan siklus">
+    <h2>🏁 Bandingkan semua siklus</h2>
+    <p class="muted">Parameter wajar untuk tiap siklus pada gas &amp; keadaan awal yang sama,
+    diurutkan dari efisiensi tertinggi. Klik baris untuk memuat siklus itu.</p>
+    <div class="table-scroll">
+      <table id="compare-table">
+        <thead><tr><th>Siklus</th><th>η</th><th>η Carnot</th><th>W bersih (kJ)</th>
+        <th>MEP (kPa)</th><th>T maks (K)</th><th>P maks (MPa)</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" aria-label="Eksplorasi proses tunggal">
+    <h2>🧪 Eksplorasi satu proses</h2>
+    <p class="muted">Mulai dari keadaan awal di atas, jalankan satu proses gas ideal
+    dan periksa hukum pertama + entropinya.</p>
+    <div class="grid-3">
+      <label>Jenis proses
+        <select id="proc-type"></select>
+      </label>
+      <label id="proc-k-wrap" hidden>Eksponen politropik k
+        <input type="number" id="proc-k" value="1.2" min="0.5" max="2" step="0.05">
+      </label>
+      <label>Rasio volume V₂/V₁
+        <input type="number" id="proc-ratio" value="0.2" min="0.02" max="20" step="0.05">
+      </label>
+      <label id="proc-tratio-wrap" hidden>Rasio suhu T₂/T₁
+        <input type="number" id="proc-tratio" value="2" min="0.1" max="10" step="0.1">
+      </label>
+    </div>
+    <div id="proc-result" class="proc-result"></div>
+  </section>
+
+  <section class="card" aria-label="Eksperimen tersimpan">
+    <h2>💾 Eksperimen tersimpan</h2>
+    <div class="save-row">
+      <input type="text" id="save-name" placeholder="Nama eksperimen, mis. Otto r=12 turbo">
+      <button id="save-btn" type="button">Simpan konfigurasi ini</button>
+      <input type="search" id="save-search" placeholder="Cari eksperimen…">
+      <button id="export-json-btn" type="button">Ekspor JSON</button>
+      <button id="export-csv-btn" type="button">Ekspor CSV siklus</button>
+      <label class="file-btn">Impor JSON
+        <input type="file" id="import-file" accept="application/json" hidden>
+      </label>
+    </div>
+    <ul id="saved-list" class="saved-list"></ul>
+    <p id="saved-empty" class="muted">Belum ada eksperimen tersimpan — atur parameter lalu simpan.</p>
+  </section>
+</main>
+
+<footer>
+  <p>TermoKu — model udara-standar untuk belajar; mesin nyata punya rugi gesek, perpindahan kalor,
+  dan γ yang berubah terhadap suhu. Dibuat sebagai project harian
+  <a href="https://github.com/dan1sh-code/daily-projects">dan1sh-code/daily-projects</a>.</p>
+</footer>
+
+<script src="js/core.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

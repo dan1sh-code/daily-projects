@@ -1,0 +1,1 @@
+{"description":"Lab termodinamika & siklus mesin kalor interaktif (Otto, Diesel, Dual, Carnot, Stirling, Brayton) tanpa dependensi.","license":"MIT","name":"termoku","private":true,"scripts":{"start":"npx --yes serve . 2>/dev/null || python3 -m http.server 8000","test":"node --test tests/"},"version":"1.0.0"}
