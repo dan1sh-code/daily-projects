@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KendaliKu — Lab Sistem Kendali &amp; Tuning PID</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="hero">
+  <div>
+    <h1>🎛️ KendaliKu</h1>
+    <p>Lab sistem kendali interaktif: masukkan fungsi alih plant, tuning PID, dan lihat
+       respons langkah, diagram Bode, root locus, margin kestabilan, serta tabel Routh–Hurwitz —
+       semuanya dihitung dari nol di browser, tanpa dependensi.</p>
+  </div>
+  <div class="hero-badge" id="stabilityBadge">—</div>
+</header>
+
+<main>
+  <section class="card" id="plantCard">
+    <h2>1 · Plant G(s)</h2>
+    <div class="preset-row" id="presetRow"></div>
+    <div class="grid2">
+      <label>Pembilang (koefisien menurun)
+        <input id="numInput" type="text" value="1" spellcheck="false">
+        <small>mis. <code>2 1</code> berarti 2s + 1</small>
+      </label>
+      <label>Penyebut (koefisien menurun)
+        <input id="denInput" type="text" value="1 6 11 6" spellcheck="false">
+        <small>mis. <code>1 6 11 6</code> berarti s³ + 6s² + 11s + 6</small>
+      </label>
+    </div>
+    <p class="tf" id="tfDisplay"></p>
+    <p class="error" id="plantError" hidden></p>
+    <details>
+      <summary>Desainer orde-2 cepat (ω<sub>n</sub>, ζ)</summary>
+      <div class="grid3">
+        <label>ω<sub>n</sub> (rad/s)<input id="wnInput" type="number" value="2" step="0.1" min="0.1"></label>
+        <label>ζ (rasio redaman)<input id="zetaInput" type="number" value="0.4" step="0.05" min="0"></label>
+        <button id="applySecondOrder" type="button">Pakai sebagai plant</button>
+      </div>
+      <p class="hint" id="secondOrderHint"></p>
+    </details>
+  </section>
+
+  <section class="card">
+    <h2>2 · Kontroler PID</h2>
+    <div class="pid-grid">
+      <div class="pid-ctl">
+        <label>Kp <span id="kpVal"></span></label>
+        <input id="kpRange" type="range" min="0" max="80" step="0.1" value="18">
+        <input id="kpNum" type="number" step="0.1" value="18">
+      </div>
+      <div class="pid-ctl">
+        <label>Ki <span id="kiVal"></span></label>
+        <input id="kiRange" type="range" min="0" max="60" step="0.1" value="8">
+        <input id="kiNum" type="number" step="0.1" value="8">
+      </div>
+      <div class="pid-ctl">
+        <label>Kd <span id="kdVal"></span></label>
+        <input id="kdRange" type="range" min="0" max="20" step="0.05" value="3">
+        <input id="kdNum" type="number" step="0.05" value="3">
+      </div>
+    </div>
+    <div class="grid3">
+      <label>Durasi simulasi (s)<input id="tEndInput" type="number" value="12" min="1" max="120" step="1"></label>
+      <label>Batas aktuator |u| maks (0 = tanpa batas)<input id="uMaxInput" type="number" value="0" min="0" step="0.5"></label>
+      <label>Gangguan langkah (di t = 60% durasi)<input id="distInput" type="number" value="0" step="0.1"></label>
+    </div>
+    <div class="btn-row">
+      <button id="znBtn" type="button">⚙️ Tuning Ziegler–Nichols (ultimat)</button>
+      <button id="znPiBtn" type="button">ZN PI saja</button>
+      <span class="hint" id="znInfo"></span>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>3 · Respons langkah</h2>
+    <canvas id="stepChart" width="920" height="340"></canvas>
+    <div class="legend"><span class="sw pid"></span> Loop tertutup PID
+      <span class="sw open"></span> Plant terbuka <span class="sw sp"></span> Setpoint</div>
+    <div class="table-wrap"><table id="metricsTable"></table></div>
+  </section>
+
+  <section class="grid2-wide">
+    <div class="card">
+      <h2>Diagram Bode plant</h2>
+      <canvas id="bodeChart" width="460" height="300"></canvas>
+      <p class="hint" id="marginInfo"></p>
+    </div>
+    <div class="card">
+      <h2>Peta pole–zero &amp; root locus (K: 0 → ∞)</h2>
+      <canvas id="locusChart" width="460" height="300"></canvas>
+      <p class="hint">× pole · ○ zero · garis: lintasan pole loop tertutup saat gain K naik (umpan balik satuan, tanpa PID).</p>
+    </div>
+  </section>
+
+  <section class="grid2-wide">
+    <div class="card">
+      <h2>Pole, zero &amp; gain DC</h2>
+      <div id="pzInfo"></div>
+    </div>
+    <div class="card">
+      <h2>Tabel Routh–Hurwitz (penyebut)</h2>
+      <div class="table-wrap"><table id="routhTable"></table></div>
+      <p class="hint" id="routhInfo"></p>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>4 · Eksperimen tersimpan</h2>
+    <div class="grid3">
+      <label>Nama eksperimen<input id="expName" type="text" placeholder="mis. ZN motor DC"></label>
+      <label>Catatan<input id="expNote" type="text" placeholder="opsional"></label>
+      <button id="saveExp" type="button">💾 Simpan konfigurasi saat ini</button>
+    </div>
+    <div class="grid3">
+      <label>Cari<input id="expSearch" type="search" placeholder="nama / catatan…"></label>
+      <label>Urutkan
+        <select id="expSort">
+          <option value="newest">Terbaru</option>
+          <option value="name">Nama</option>
+          <option value="overshoot">Overshoot terkecil</option>
+          <option value="iae">IAE terkecil</option>
+        </select>
+      </label>
+      <div class="btn-row">
+        <button id="exportJson" type="button">Ekspor JSON</button>
+        <button id="exportCsv" type="button">Ekspor CSV</button>
+        <label class="file-btn">Impor JSON<input id="importJson" type="file" accept=".json,application/json" hidden></label>
+      </div>
+    </div>
+    <p class="error" id="expError" hidden></p>
+    <div id="expList" class="exp-list"></div>
+  </section>
+
+  <footer>
+    <p>KendaliKu · simulasi RK4, akar polinomial Durand–Kerner, margin dari sapuan Bode —
+       semua dari nol, tanpa library. Derivatif PID bekerja pada pengukuran dengan filter orde-1 (τ = 0,05 s).</p>
+  </footer>
+</main>
+<script src="js/core.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

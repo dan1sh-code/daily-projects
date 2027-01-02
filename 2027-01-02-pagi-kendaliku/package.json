@@ -1,0 +1,1 @@
+{"description":"Lab sistem kendali & tuning PID interaktif tanpa dependensi","name":"kendaliku","private":true,"scripts":{"test":"node --test tests/core.test.js"},"version":"1.0.0"}
