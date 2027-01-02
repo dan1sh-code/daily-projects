@@ -1,0 +1,1 @@
+{"description":"Lab pengolahan citra digital: pipeline operasi, histogram, CLAHE, Otsu, morfologi, pelabelan komponen","name":"citraku","private":true,"scripts":{"test":"node --test tests/core.test.js"},"version":"1.0.0"}

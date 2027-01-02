@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CitraKu — Lab Pengolahan Citra Digital</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header>
+  <h1>🖼️ CitraKu</h1>
+  <p>Lab pengolahan citra digital: susun pipeline operasi (equalisasi, CLAHE, konvolusi, threshold Otsu/adaptif, morfologi), lihat histogram &amp; metriknya, lalu segmentasi objeknya — semua dihitung dari nol di browser, tanpa library.</p>
+</header>
+
+<main>
+  <section class="card controls">
+    <h2>Sumber citra</h2>
+    <div class="row">
+      <label>Pola uji
+        <select id="pattern">
+          <option value="objek">Objek (segmentasi)</option>
+          <option value="dokumen">Dokumen miring cahaya</option>
+          <option value="lingkaran">Lingkaran konsentris</option>
+          <option value="gradien">Gradien</option>
+          <option value="papan">Papan catur</option>
+        </select>
+      </label>
+      <label>atau unggah gambar
+        <input type="file" id="upload" accept="image/*">
+      </label>
+    </div>
+    <h2>Tambah langkah pipeline</h2>
+    <div class="row">
+      <label>Operasi <select id="op"></select></label>
+      <label id="paramWrap">Parameter <span id="paramVal"></span>
+        <input type="range" id="param" min="0" max="255" value="128">
+      </label>
+      <button id="addStep" class="primary">+ Tambah langkah</button>
+    </div>
+    <div class="row presets">
+      <span>Preset:</span>
+      <button data-preset="tepi">Deteksi tepi</button>
+      <button data-preset="dokumen">Bersihkan dokumen</button>
+      <button data-preset="segmentasi">Segmentasi objek</button>
+      <button data-preset="denoise">Noise → median</button>
+      <button id="clearSteps">Kosongkan</button>
+    </div>
+    <ol id="steps" class="steps"></ol>
+    <p id="emptySteps" class="hint">Pipeline kosong — hasil = citra asli. Tambahkan langkah atau pilih preset.</p>
+    <div class="row">
+      <input id="expName" placeholder="Nama eksperimen…">
+      <button id="saveExp">Simpan eksperimen</button>
+      <select id="expList"><option value="">— eksperimen tersimpan —</option></select>
+      <button id="loadExp">Muat</button>
+      <button id="delExp">Hapus</button>
+    </div>
+    <div class="row">
+      <button id="exportPng" class="primary">⬇ Ekspor hasil PNG</button>
+      <label class="check"><input type="checkbox" id="showLabels"> Warnai komponen terhubung</label>
+    </div>
+    <p id="status" class="hint" role="status"></p>
+  </section>
+
+  <section class="grid">
+    <div class="card"><h2>Asli</h2><canvas id="cvOrig" width="320" height="240"></canvas></div>
+    <div class="card"><h2>Hasil pipeline</h2><canvas id="cvOut" width="320" height="240"></canvas></div>
+    <div class="card"><h2>Histogram (asli vs hasil)</h2><canvas id="cvHist" width="480" height="220"></canvas>
+      <p class="hint"><span class="sw orig"></span> asli &nbsp; <span class="sw out"></span> hasil</p></div>
+    <div class="card"><h2>Metrik</h2><div id="metrics"></div>
+      <h3>Komponen terhubung (hasil &gt; 127)</h3><div id="components"></div></div>
+  </section>
+</main>
+<footer>CitraKu · inti pengolahan citra ditulis dari nol (histogram, CLAHE, Otsu, konvolusi, morfologi, union-find) · <code>node --test</code> untuk unit test</footer>
+<script src="js/core.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
